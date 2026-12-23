@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Client, Collection, EmbedBuilder, Events, GatewayIntentBits, PermissionsBitField, SlashCommandBuilder } from 'veiledjs';
+import { Client, Collection, EmbedBuilder, Events, GatewayIntentBits, PermissionsBitField, SlashCommandBuilder } from '@veiled-org/js';
 
 const client = new Client({ intents: [GatewayIntentBits.Rooms] });
 assert.equal(client.isReady(), false);

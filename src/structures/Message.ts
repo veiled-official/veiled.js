@@ -1,4 +1,5 @@
 import type { MessageManager } from '../managers/MessageManager.js';
+import type { ThreadCreateOptions } from '../managers/ThreadManager.js';
 import type { ComponentData } from '../builders/components.js';
 import { awaitCollected, awaitFirst, Collector, type AwaitOptions, type CollectorOptions } from '../collectors/Collector.js';
 import { componentSource, reactionSource, type ComponentArgs, type ComponentCollectorOptions, type ReactionArgs } from '../collectors/sources.js';
@@ -6,18 +7,23 @@ import type { MessageComponentInteraction } from '../interactions/MessageCompone
 import { ReactionManager } from '../managers/ReactionManager.js';
 import type { MessageCreateOptions, MessageEditOptions } from '../rest/messageBody.js';
 import { Collection } from '../util/Collection.js';
+import { VeiledError } from '../util/VeiledError.js';
 import { isPayload, optionalString, readObject, readObjects, readTimestamp, type Payload } from '../util/payload.js';
 import { Attachment } from './Attachment.js';
+import type { DmLane } from './DmLane.js';
+import type { Emoji } from './Emoji.js';
 import { readEmbed, type EmbedData } from './embed.js';
 import type { Lane } from './Lane.js';
+import type { Member } from './Member.js';
 import type { MessageReaction } from './MessageReaction.js';
 import type { ReactionEmoji } from './ReactionEmoji.js';
 import type { Room } from './Room.js';
 import { Structure } from './Structure.js';
+import type { Thread } from './Thread.js';
 import { User } from './User.js';
 
 abstract class BaseMessage extends Structure {
-  declare protected readonly manager: MessageManager;
+  declare readonly manager: MessageManager;
   readonly laneId: string;
   readonly roomId: string | null;
 
@@ -30,6 +36,10 @@ abstract class BaseMessage extends Structure {
 
   get lane(): Lane | null {
     return this.client.lanes.cache.get(this.laneId) ?? null;
+  }
+
+  get dm(): DmLane | null {
+    return this.client.dms.cache.get(this.laneId) ?? null;
   }
 
   get room(): Room | null {
@@ -54,7 +64,7 @@ abstract class BaseMessage extends Structure {
     return this;
   }
 
-  react(emoji: string | ReactionEmoji): Promise<void> {
+  react(emoji: string | ReactionEmoji | Emoji): Promise<void> {
     return this.manager.react(this.id, emoji);
   }
 
@@ -64,6 +74,21 @@ abstract class BaseMessage extends Structure {
 
   unpin(): Promise<void> {
     return this.manager.unpin(this.id);
+  }
+
+  get thread(): Thread | null {
+    return this.lane?.threads.cache.find((thread) => thread.starterMessageId === this.id) ?? null;
+  }
+
+  async startThread(options: Omit<ThreadCreateOptions, 'startMessage' | 'message'>): Promise<Thread> {
+    const { lane } = this;
+    if (!lane) throw new VeiledError('UnsupportedOption', 'Veiled starts threads only from messages in a cached lane.');
+    return lane.threads.create({ ...options, startMessage: this.id });
+  }
+
+  async crosspost(): Promise<this> {
+    await this.client.rest.post(`lanes/${encodeURIComponent(this.laneId)}/messages/${encodeURIComponent(this.id)}/crosspost`);
+    return this;
   }
 
   createReactionCollector(options: CollectorOptions<ReactionArgs> = {}): Collector<ReactionArgs> {
@@ -121,7 +146,11 @@ export class Message extends BaseMessage {
     if (Array.isArray(data.embeds)) this.embeds = data.embeds.filter(isPayload).map(readEmbed);
     if (Array.isArray(data.components)) this.components = data.components.filter(isPayload) as ComponentData[];
     if (Array.isArray(data.reactions)) this.reactions.replace(readObjects(data, 'reactions'));
-    if (Array.isArray(data.attachments)) this.attachments = this.#readAttachments(data);
+    if (Array.isArray(data.attachments)) this.attachments = this.readAttachments(data);
+  }
+
+  get member(): Member | null {
+    return this.room?.members.cache.get(this.author.id) ?? null;
   }
 
   get createdAt(): Date {
@@ -141,7 +170,7 @@ export class Message extends BaseMessage {
     return this.content;
   }
 
-  #readAttachments(data: Payload): Collection<string, Attachment> {
+  private readAttachments(data: Payload): Collection<string, Attachment> {
     const attachments = readObjects(data, 'attachments').map((attachment) => new Attachment(this.client, attachment));
     return new Collection(attachments.map((attachment) => [attachment.id, attachment]));
   }

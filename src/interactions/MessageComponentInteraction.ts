@@ -1,5 +1,6 @@
 import type { ModalInput } from '../builders/ModalBuilder.js';
 import type { Client } from '../client/Client.js';
+import { holderOf } from '../managers/holderOf.js';
 import type { MessageManager } from '../managers/MessageManager.js';
 import { resolveEditBody, type MessageEditOptions } from '../rest/messageBody.js';
 import { EphemeralMessage } from '../structures/EphemeralMessage.js';
@@ -10,7 +11,7 @@ import type { Role } from '../structures/Role.js';
 import type { User } from '../structures/User.js';
 import type { Collection } from '../util/Collection.js';
 import { readObject, readString, type Payload } from '../util/payload.js';
-import { isEphemeralSource } from './interactionPayload.js';
+import { isEphemeralSource, sourceMessageId } from './interactionPayload.js';
 import type { InteractionReply } from './InteractionReply.js';
 import type { ModalSubmitInteraction } from './ModalSubmitInteraction.js';
 import { RepliableInteraction, type AwaitModalSubmitOptions } from './RepliableInteraction.js';
@@ -67,6 +68,8 @@ export class UserSelectMenuInteraction extends SelectMenuInteraction {
   constructor(client: Client, payload: Payload) {
     super(client, payload);
     ({ users: this.users, members: this.members } = new ResolvedData(client, this.roomId, readObject(payload, 'data')));
+    if (this.roomId !== null) return;
+    for (const user of [this.user, client.user]) if (user && this.values.includes(user.id)) this.users.set(user.id, user);
   }
 }
 
@@ -100,7 +103,8 @@ export class LaneSelectMenuInteraction extends SelectMenuInteraction {
 }
 
 export function readSourceMessage(messages: MessageManager, data: Payload): SourceMessage {
-  if (isEphemeralSource(data)) return new EphemeralMessage(messages.client, data);
-  const id = readString(data, 'id');
-  return messages.cache.get(id) ?? new PartialMessage(messages, { id });
+  const id = sourceMessageId(data);
+  if (isEphemeralSource(data)) return new EphemeralMessage(messages.client, { ...data, id });
+  const holder = holderOf(messages, id);
+  return holder.cache.get(id) ?? new PartialMessage(holder, { id });
 }

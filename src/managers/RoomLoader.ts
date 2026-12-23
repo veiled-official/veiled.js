@@ -30,7 +30,7 @@ export class RoomLoader {
       const loaded: [index: number, snapshot: Snapshot][] = [];
       const worker = async () => {
         for (const [index, data] of pending) {
-          const snapshot = await this.#fetchSnapshot(data);
+          const [snapshot] = await Promise.all([this.#fetchSnapshot(data), this.#refreshLoaded(readString(data, 'id'))]);
           if (snapshot) loaded.push([index, snapshot]);
         }
       };
@@ -117,7 +117,25 @@ export class RoomLoader {
     cache.set(id, room);
     this.#syncLanes(room, lanes);
     syncRoles(room, roles);
+    this.#forgetUnreplayed(room);
     return room;
+  }
+
+  #forgetUnreplayed(room: Room): void {
+    const { me } = room.members;
+    room.members.cache.clear();
+    if (me) room.members.cache.set(me.id, me);
+    for (const lane of room.lanes.cache.values()) lane.permissionOverwrites.cache.clear();
+  }
+
+  async #refreshLoaded(roomId: string): Promise<void> {
+    const room = this.#client.rooms.cache.get(roomId);
+    if (!room) return;
+    const { me } = room.members;
+    await Promise.all([
+      room.emojis.refresh().catch(ignoreLostAccess),
+      me && room.members.fetchMe().catch(() => room.members.cache.delete(me.id)),
+    ]);
   }
 
   #syncLanes(room: Room, items: Payload[]): Changes<Lane> {

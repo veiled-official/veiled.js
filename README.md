@@ -2,12 +2,12 @@
 
 A bot library for Veiled that works like discord.js. It uses Veiled names: `Room`, `Lane` and `Member`.
 
-This is an early alpha. It supports rooms, lanes, roles, messages, reactions, files, embeds, commands, interactions and collectors. Member management, threads and direct messages are not available yet.
+This is an early alpha. It supports rooms, lanes, roles, members, moderation, threads, invites, webhooks, scheduled events, direct messages, reactions, files, embeds, commands, interactions and collectors.
 
 Requires Node.js 22.12 or newer.
 
 ```js
-import { Client, Events, GatewayIntentBits, SlashCommandBuilder } from 'veiledjs';
+import { Client, Events, GatewayIntentBits, SlashCommandBuilder } from '@veiled-org/js';
 
 const client = new Client({
   intents: [GatewayIntentBits.Rooms, GatewayIntentBits.Messages, GatewayIntentBits.MessageContent, GatewayIntentBits.Interactions],
@@ -39,7 +39,7 @@ Without the `MessageContent` intent, `content`, `embeds` and `attachments` are e
 ## Messages
 
 ```js
-import { AttachmentBuilder, EmbedBuilder } from 'veiledjs';
+import { AttachmentBuilder, EmbedBuilder } from '@veiled-org/js';
 
 const lane = client.lanes.cache.get(laneId);
 
@@ -65,6 +65,7 @@ await lane.bulkDelete(10);
 - `message.uploadFailures` lists the files that Veiled could not attach.
 - Each upload must finish within `requestTimeoutMs` (15 seconds by default).
 - `lane.messages.fetch()` always asks the API. `lane.messages.cache` holds the last 200 messages of the lane.
+- `lane.messages.fetch()` also returns messages from threads in that lane. `lane.bulkDelete(10)` reads the last 10 messages and skips the thread messages, so it can delete fewer than 10.
 - `edit()` returns a new `Message`. The cached message changes when the gateway sends the update.
 
 ## Commands
@@ -103,7 +104,7 @@ await button.update({ content: 'Done', components: [] });
 - Call `download()` on an attachment option before `deferReply()`. Veiled refuses the download after it.
 - A select menu always has `values`. On a public message, Veiled does not send the selected users, so `interaction.users` is empty.
 - Veiled refuses its own custom emoji in buttons and select menus. Unicode emoji work.
-- Interactions in direct messages arrive only in the `raw` event.
+- In a direct message, `interaction.inRoom()` is `false` and `interaction.dm` is the conversation. `showModal()` throws there, and each `followUp()` must be private.
 
 `ContainerBuilder`, `SectionBuilder`, `TextDisplayBuilder` and the other layout builders go in `components` too. You cannot combine them with `content` or `embeds`.
 
@@ -121,7 +122,79 @@ collector.on('end', (collected, reason) => console.log(collected.size, reason));
 - The options are `filter`, `time`, `idle` and `max`.
 - `awaitMessageComponent` and `awaitModalSubmit` reject with `CollectorEnded` when nothing arrives. `awaitMessages` and `awaitReactions` resolve with what they have, unless `errors` contains the end reason.
 - A failed `collect` listener goes to the client `error` event. Handle errors inside an `end` listener yourself.
-- A lane collector also receives messages from threads in that lane. A collector does not stop when its message is deleted.
+- A lane collector does not receive messages from a cached thread. Use the collector of the `Thread` for them. A collector does not stop when its message is deleted.
+
+## Members, roles and moderation
+
+```js
+const member = await room.members.fetch(userId);
+await member.setNickname('Mara');
+await member.roles.add(roleId);
+await member.timeout(10 * 60_000, 'Spam');
+await member.kick('Spam');
+await room.bans.create(userId, { reason: 'Spam', deleteMessageSeconds: 86_400 });
+
+const role = await room.roles.create({ name: 'Helper', permissions: ['KickMembers'] });
+await role.delete();
+```
+
+- The client loads no members at login. Members arrive with messages, interactions, events and `room.members.fetch()`.
+- `kickable`, `bannable` and `manageable` compare the member with the bot. Call `room.members.fetchMe()` first.
+- Veiled counts `deleteMessageSeconds` in whole days, so use a multiple of 86,400. It takes no reason when it removes a timeout.
+- `client.user.setStatus('idle')` and `client.user.setActivity('chess')` change the presence of the bot.
+
+## Lanes, threads and invites
+
+```js
+const news = await room.lanes.create({ name: 'news', topic: 'Updates' });
+await news.setPosition(0);
+await news.permissionOverwrites.edit(roleId, { SendMessages: false });
+
+const thread = await message.startThread({ name: 'Help' });
+await thread.send('Hello');
+await thread.setArchived();
+
+const invite = await news.createInvite({ maxAge: 3600, maxUses: 5 });
+```
+
+- `thread.delete()` also deletes the first message and all replies. This is a rule of the Veiled server.
+- Thread history starts with the oldest message. Page through it with `after`.
+- `setPosition()` sends the order of all lanes, so the bot must see each lane of the room.
+- A forum lane has its tags in `lane.tags`. A new forum post needs a `message`.
+
+## Webhooks, emojis and scheduled events
+
+```js
+const webhook = await news.createWebhook({ name: 'Builds' });
+await webhook.send({ content: 'Build passed', username: 'CI' });
+
+const outside = new WebhookClient({ url: process.env.VEILED_WEBHOOK_URL });
+await outside.send('Build passed');
+
+await room.emojis.create({ attachment: './wave.png', name: 'wave' });
+
+await room.scheduledEvents.create({
+  name: 'Game night',
+  scheduledStartTime: new Date(Date.now() + 86_400_000),
+  entityType: ScheduledEventEntityType.External,
+  entityMetadata: { location: 'Town hall' },
+  lane: news,
+});
+```
+
+- `webhook.token` and `webhook.url` exist only after `createWebhook()` or `resetToken()`. The library hides them when you log the webhook.
+- The emoji events fire only after you call `room.emojis.fetch()` once. Veiled does not say which emoji changed, so the client compares two lists.
+- Every scheduled event needs a `lane`.
+
+## Direct messages
+
+```js
+await member.send('Hello');
+const dm = await client.dms.create(userId);
+const answers = await dm.awaitMessages({ max: 1, time: 60_000 });
+```
+
+Direct messages need the `DmMessages` intent. Veiled does not tell bots when a direct message is edited or deleted.
 
 ## Events
 
@@ -137,13 +210,24 @@ collector.on('end', (collected, reason) => console.log(collected.size, reason));
 | `roomCreate`, `roomUpdate`, `roomDelete` | The bot joined a room, the room changed, or the bot left it |
 | `laneCreate`, `laneUpdate`, `laneDelete` | A lane changed |
 | `roleCreate`, `roleUpdate`, `roleDelete` | A role changed |
+| `roomMemberAdd`, `roomMemberRemove`, `roomMemberUpdate` | A member joined, left or changed |
+| `roomBanAdd`, `roomBanRemove` | A ban was added or removed |
+| `threadCreate`, `threadUpdate`, `threadDelete` | A thread changed. The old thread is `null` when it was not in the cache |
+| `threadMemberAdd`, `threadMemberRemove` | A member joined or left a thread |
+| `inviteCreate`, `inviteUpdate`, `inviteDelete` | An invite changed |
+| `webhooksUpdate` | A webhook of a lane changed. Your listener receives the lane |
+| `emojiCreate`, `emojiUpdate`, `emojiDelete` | An emoji changed |
+| `roomScheduledEventCreate`, `roomScheduledEventUpdate`, `roomScheduledEventDelete` | A scheduled event changed |
+| `roomScheduledEventUserAdd`, `roomScheduledEventUserRemove` | A user answered a scheduled event, or withdrew the answer |
 | `raw` | The gateway sent an event of any type |
 | `error` | One of your event listeners failed. Without an `error` listener, the process stops |
 | `shardError` | The connection, a cache reload, a replay acknowledgement or the processing of an event failed |
 | `shardDisconnect` | The gateway connection closed |
 | `shardResume` | The gateway connection returned and the cache is loaded again |
 
-The client loads the cache at login and after each reconnect. Room, lane and role events update the cache. They do not fire for changes that the client finds during a reload.
+The client loads the cache at login and after each reconnect. Room, lane and role events update the cache. They do not fire for changes that the client finds during a reload. The client also forgets its cached members after a reconnect, except the bot.
+
+Methods such as `lane.setName()` and `member.roles.add()` return an updated copy. The cached object changes when the event arrives. Without the intent for that event, the method changes the cached object itself. The same is true for `room.roles.fetch()`, `room.lanes.fetch()` and later calls of `room.emojis.fetch()`.
 
 A message that is not in the cache arrives as a `PartialMessage`, with `partial` set to `true`. It has IDs only. Call `message.fetch()` to load it, unless it was deleted. A reaction event has a `PartialUser`, which also has `fetch()`.
 

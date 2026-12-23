@@ -9,9 +9,9 @@ import { onRoleChange } from './roles.js';
 const THREAD_TYPES = [10, 11, 12];
 
 const onInteraction: EventHandler = async (context, payload) => {
-  if (payload.callback_route === 'dm_component') return [];
-  const roomId = readString(payload, 'guild_id');
   const { client, loader } = context;
+  if (payload.callback_route === 'dm_component') return [[Events.InteractionCreate, createInteraction(client, payload)]];
+  const roomId = readString(payload, 'guild_id');
   if (!client.lanes.cache.has(readString(payload, 'channel_id'))) await loader.idle();
   const refreshed = await refreshSelected(context, roomId, readObject(payload, 'data'));
   return [...refreshed, [Events.InteractionCreate, createInteraction(client, payload)]];

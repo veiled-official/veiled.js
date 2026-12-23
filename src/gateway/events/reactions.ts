@@ -6,9 +6,9 @@ import { readString } from '../../util/payload.js';
 import type { EventHandler, EventHandlers } from './handler.js';
 import { findMessages } from './messageLane.js';
 
-function onReaction(name: 'messageReactionAdd' | 'messageReactionRemove', change: 'add' | 'remove'): EventHandler {
+export function onReaction(name: 'messageReactionAdd' | 'messageReactionRemove', change: 'add' | 'remove', find = findMessages): EventHandler {
   return async (context, payload) => {
-    const messages = await findMessages(context, payload);
+    const messages = await find(context, payload);
     const [id, userId, emoji] = [readString(payload, 'messageId'), readString(payload, 'userId'), readString(payload, 'emoji')];
     const message = messages.cache.get(id);
     const reaction = message ? message.reactions[change](emoji, userId) : new MessageReaction(new PartialMessage(messages, { id }), emoji);

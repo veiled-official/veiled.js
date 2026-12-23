@@ -9,7 +9,7 @@ import type { MessageFlagsResolvable } from '../util/MessageFlags.js';
 import { readString, type Payload } from '../util/payload.js';
 import { VeiledError } from '../util/VeiledError.js';
 import { BaseInteraction } from './BaseInteraction.js';
-import { interactionPath, isEphemeralSource } from './interactionPayload.js';
+import { interactionPath, isEphemeralSource, sourceMessageId } from './interactionPayload.js';
 import { InteractionReply, sentReplyId } from './InteractionReply.js';
 import type { ModalSubmitInteraction } from './ModalSubmitInteraction.js';
 
@@ -36,7 +36,7 @@ export abstract class RepliableInteraction extends BaseInteraction {
     Object.defineProperties(this, {
       state: { value: state },
       path: { value: interactionPath(payload) },
-      sourceReply: { value: message ? { id: readString(message, 'id'), ephemeral: isEphemeralSource(message) } : null },
+      sourceReply: { value: message ? { id: sourceMessageId(message), ephemeral: isEphemeralSource(message) } : null },
     });
   }
 
@@ -88,6 +88,9 @@ export abstract class RepliableInteraction extends BaseInteraction {
     const body = await resolveReplyBody(this.client.rest, options);
     const isComponentRoute = !this.path.includes('commands');
     if (isComponentRoute && this.state.status === 'deferred') return this.answerDeferredWith(body);
+    if (this.roomId === null && !body.ephemeral) {
+      throw new VeiledError('UnsupportedOption', 'Veiled only supports ephemeral follow-ups in direct messages. Use interaction.dm.send().');
+    }
     const response = await this.client.rest.post(this.route('followups'), isComponentRoute ? body : { type: 'reply', ...body });
     return this.toReply(response, body.ephemeral, body.ephemeral ? readString(response, 'interactionId') : sentReplyId(response));
   }
@@ -112,6 +115,7 @@ export abstract class RepliableInteraction extends BaseInteraction {
   }
 
   protected async sendModal(modal: ModalInput): Promise<void> {
+    if (this.roomId === null) throw new VeiledError('UnsupportedOption', 'Veiled does not deliver modal submissions from direct messages.');
     await this.answer('open', 'answered', { type: 'modal', modal });
   }
 

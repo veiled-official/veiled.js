@@ -12,7 +12,7 @@ const MAX_FILES = 10;
 export async function stageFiles(rest: REST, files: FileInput[] = []): Promise<{ stagedUploadIds?: string[] }> {
   if (files.length === 0) return {};
   if (files.length > MAX_FILES) throw new VeiledError('TooManyFiles', `A message can have at most ${MAX_FILES} files.`);
-  const forms = await Promise.all(files.map((file) => toForm(toBuilder(file))));
+  const forms = await Promise.all(files.map(toForm));
   return { stagedUploadIds: await Promise.all(forms.map((form) => stage(rest, form))) };
 }
 
@@ -26,9 +26,15 @@ function toBuilder(file: FileInput): AttachmentBuilder {
   return new AttachmentBuilder(file);
 }
 
-async function toForm({ attachment, name, description }: AttachmentBuilder): Promise<FormData> {
+export async function toUpload(file: FileInput): Promise<{ blob: Blob; name: string; description: string | null }> {
+  const { attachment, name, description } = toBuilder(file);
+  return { blob: await toBlob(attachment), name: name ?? defaultName(attachment), description };
+}
+
+async function toForm(file: FileInput): Promise<FormData> {
+  const { blob: content, name, description } = await toUpload(file);
   const form = new FormData();
-  form.append('file', await toBlob(attachment), name ?? defaultName(attachment));
+  form.append('file', content, name);
   if (description !== null) form.append('description', description);
   return form;
 }

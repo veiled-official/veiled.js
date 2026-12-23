@@ -1,9 +1,11 @@
 import type { Client } from '../client/Client.js';
+import { holderOf } from '../managers/holderOf.js';
 import { MessageManager } from '../managers/MessageManager.js';
 import type { BinaryResponse } from '../rest/response.js';
 import { Attachment } from '../structures/Attachment.js';
 import type { Lane } from '../structures/Lane.js';
 import { Member } from '../structures/Member.js';
+import { readMemberData } from '../structures/memberData.js';
 import { Message } from '../structures/Message.js';
 import type { Role } from '../structures/Role.js';
 import { User } from '../structures/User.js';
@@ -25,15 +27,17 @@ export class ResolvedData {
   readonly attachments: Collection<string, CommandAttachment>;
   readonly messages: Collection<string, Message>;
 
-  constructor(client: Client, roomId: string, data: Payload) {
+  constructor(client: Client, roomId: string | null, data: Payload) {
     const resolved = isPayload(data.resolved) ? data.resolved : {};
     const values = Array.isArray(data.values) ? data.values.map(String) : [];
-    const room = client.rooms.cache.get(roomId);
+    const room = roomId === null ? undefined : client.rooms.cache.get(roomId);
     this.users = mapEntries(resolved.users, (user) => new User(client, toUserData(user)));
     this.members = new Collection();
     for (const [id, member] of entries(resolved.members)) {
       const user = this.users.get(id);
-      if (user) this.members.set(id, new Member(client, roomId, user, member));
+      if (!user || roomId === null) continue;
+      const data = readMemberData(member);
+      this.members.set(id, room?.members.add(user, data) ?? new Member(client, roomId, user, data));
     }
     this.roles = pick(room?.roles.cache, [...entries(resolved.roles).map(([id]) => id), ...values]);
     this.lanes = pick(room?.lanes.cache, [...entries(resolved.channels).map(([id]) => id), ...values]);
@@ -42,10 +46,10 @@ export class ResolvedData {
   }
 }
 
-function readTargetMessage(client: Client, roomId: string, message: Payload): Message {
+function readTargetMessage(client: Client, roomId: string | null, message: Payload): Message {
   const laneId = String(message.channel_id);
   const messages = client.lanes.cache.get(laneId)?.messages ?? new MessageManager(client, laneId, roomId);
-  const cached = messages.cache.get(String(message.id));
+  const cached = holderOf(messages, String(message.id)).cache.get(String(message.id));
   if (cached) return cached;
   const author = toUserData(readObject(message, 'author'));
   return new Message(messages, { ...message, author, createdAt: message.timestamp });

@@ -17,9 +17,11 @@ export class REST {
   readonly requestTimeoutMs: number;
   readonly #fetch: typeof fetch;
   readonly #queue = new RateLimitQueue();
+  readonly #anonymous: boolean;
   #authorization: string | null = null;
 
-  constructor(options: RESTOptions = {}) {
+  constructor(options: RESTOptions = {}, { anonymous = false }: { anonymous?: boolean } = {}) {
+    this.#anonymous = anonymous;
     this.apiUrl = normalizeBaseUrl(options.apiUrl ?? 'https://api.veiled.lol', 'apiUrl');
     this.requestTimeoutMs = options.requestTimeoutMs ?? 15_000;
     if (!Number.isInteger(this.requestTimeoutMs) || this.requestTimeoutMs < 1 || this.requestTimeoutMs > 120_000) {
@@ -89,9 +91,9 @@ export class REST {
   }
 
   #headers(init: RequestInit): Headers {
-    if (!this.#authorization) throw new VeiledError('NotLoggedIn', 'Set a bot token before you send a request.');
+    if (!this.#authorization && !this.#anonymous) throw new VeiledError('NotLoggedIn', 'Set a bot token before you send a request.');
     const headers = new Headers(init.headers);
-    headers.set('Authorization', this.#authorization);
+    if (this.#authorization) headers.set('Authorization', this.#authorization);
     if (typeof init.body === 'string' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     return headers;
   }

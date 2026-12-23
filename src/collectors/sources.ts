@@ -11,8 +11,8 @@ export type ReactionArgs = [reaction: MessageReaction, user: PartialUser];
 export type ComponentArgs = [interaction: MessageComponentInteraction];
 export type ComponentCollectorOptions = CollectorOptions<ComponentArgs> & { componentType?: number };
 
-export function messageSource(laneId: string): CollectorSource<[message: Message]> {
-  return { event: Events.MessageCreate, accepts: (message) => message.laneId === laneId, key: ({ id }) => id };
+export function messageSource(surfaceId: string): CollectorSource<[message: Message]> {
+  return { event: Events.MessageCreate, accepts: (message) => (message.threadId ?? message.laneId) === surfaceId, key: ({ id }) => id };
 }
 
 export function reactionSource(messageId: string): CollectorSource<ReactionArgs> {

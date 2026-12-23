@@ -4,9 +4,14 @@ import type { GatewayConnection } from '../gateway/GatewayConnection.js';
 import { discoveredGatewayUrl, normalizeGatewayUrl } from '../gateway/gatewayUrl.js';
 import { assertShard, type Shard } from '../gateway/shard.js';
 import { CacheManager } from '../managers/CacheManager.js';
+import { fetchWebhook } from '../managers/fetchWebhook.js';
+import type { Webhook } from '../structures/Webhook.js';
+import { DmManager } from '../managers/DmManager.js';
+import { UserManager } from '../managers/UserManager.js';
+import { ClientLaneManager } from '../managers/ClientLaneManager.js';
 import { RoomLoader } from '../managers/RoomLoader.js';
 import { REST } from '../rest/REST.js';
-import type { Lane } from '../structures/Lane.js';
+import { Invite } from '../structures/Invite.js';
 import type { Room } from '../structures/Room.js';
 import { GatewayIntentBits, IntentsBitField } from '../util/IntentsBitField.js';
 import { readObject, readString } from '../util/payload.js';
@@ -25,7 +30,9 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
   readonly shard: Shard;
   readonly rest: REST;
   readonly rooms = new CacheManager<Room>();
-  readonly lanes = new CacheManager<Lane>();
+  readonly lanes = new ClientLaneManager(this);
+  readonly dms = new DmManager(this);
+  readonly users = new UserManager(this);
   user = null as WhenReady<Ready, ClientUser>;
   application = null as WhenReady<Ready, ClientApplication>;
   readyAt = null as WhenReady<Ready, Date>;
@@ -75,6 +82,16 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
     }
   }
 
+  async fetchInvite(invite: string): Promise<Invite> {
+    const code = invite.slice(invite.lastIndexOf('/') + 1);
+    const data = readObject(await this.rest.get(`invites/${encodeURIComponent(code)}`), 'invite');
+    return new Invite(this, { ...data, code });
+  }
+
+  fetchWebhook(id: string): Promise<Webhook> {
+    return fetchWebhook(this, id);
+  }
+
   destroy(): void {
     this.#login?.abort(new VeiledError('LoginAborted', 'The client was destroyed before it was ready.'));
     this.#session?.close();
@@ -86,6 +103,7 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
     this.readyAt = null as WhenReady<Ready, Date>;
     this.rooms.cache.clear();
     this.lanes.cache.clear();
+    this.dms.cache.clear();
     this.emit(Events.ClientDestroy);
   }
 

@@ -142,15 +142,6 @@ describe('Application commands', () => {
     expect(failed.mock.calls[0]![0]).toMatchObject({ code: 'EventProcessingFailed' });
     expect(created).not.toHaveBeenCalled();
   });
-
-  it('leaves direct message interactions to the raw event', async () => {
-    const [created, raw] = [vi.fn(), vi.fn()];
-    client.on(Events.InteractionCreate, created).on(Events.Raw, raw);
-    const { guild_id, ...direct } = payload(3, { component_type: 2, custom_id: 'x' }, { callback_route: 'dm_component' }) as Record<string, unknown>;
-    server.sockets.at(-1)!.emit('INTERACTION_CREATE', direct);
-    await vi.waitFor(() => expect(raw).toHaveBeenCalledOnce());
-    expect(created).not.toHaveBeenCalled();
-  });
 });
 
 describe('Command replies', () => {

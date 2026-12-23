@@ -1,8 +1,25 @@
 import type { Client } from '../client/Client.js';
+import type { MessageCreateOptions } from '../rest/messageBody.js';
 import { optionalString, readString, type Payload } from '../util/payload.js';
+import type { DmLane } from './DmLane.js';
+import type { Message } from './Message.js';
 import { Structure } from './Structure.js';
 
-export class User extends Structure {
+abstract class BaseUser extends Structure {
+  createDM(): Promise<DmLane> {
+    return this.client.dms.create(this);
+  }
+
+  async send(options: string | MessageCreateOptions): Promise<Message> {
+    return (await this.createDM()).send(options);
+  }
+
+  override toString(): string {
+    return `<@${this.id}>`;
+  }
+}
+
+export class User extends BaseUser {
   readonly partial = false;
   readonly username: string;
   readonly displayName: string | null;
@@ -16,21 +33,12 @@ export class User extends Structure {
     this.avatar = optionalString(data, 'avatar');
     this.bot = data.isBot === true;
   }
-
-  override toString(): string {
-    return `<@${this.id}>`;
-  }
 }
 
-export class PartialUser extends Structure {
+export class PartialUser extends BaseUser {
   readonly partial = true;
 
-  async fetch(): Promise<User> {
-    const data = await this.client.rest.get<Payload>(`users/${encodeURIComponent(this.id)}`);
-    return new User(this.client, data);
-  }
-
-  override toString(): string {
-    return `<@${this.id}>`;
+  fetch(): Promise<User> {
+    return this.client.users.fetch(this.id);
   }
 }

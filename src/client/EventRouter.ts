@@ -1,11 +1,18 @@
 import type { GatewayEvent } from '../gateway/EventDispatcher.js';
+import { directMessageHandlers } from '../gateway/events/directMessages.js';
+import { emojiHandlers } from '../gateway/events/emojis.js';
+import { scheduledEventHandlers } from '../gateway/events/scheduledEvents.js';
+import { webhookHandlers } from '../gateway/events/webhooks.js';
 import type { Emission, EventHandlers } from '../gateway/events/handler.js';
 import { interactionHandlers } from '../gateway/events/interactions.js';
+import { inviteHandlers } from '../gateway/events/invites.js';
 import { laneHandlers } from '../gateway/events/lanes.js';
+import { memberHandlers } from '../gateway/events/members.js';
 import { messageHandlers } from '../gateway/events/messages.js';
 import { reactionHandlers } from '../gateway/events/reactions.js';
 import { roleHandlers } from '../gateway/events/roles.js';
 import { roomHandlers } from '../gateway/events/rooms.js';
+import { threadHandlers } from '../gateway/events/threads.js';
 import { RecentIds } from '../gateway/RecentIds.js';
 import type { RoomLoader } from '../managers/RoomLoader.js';
 import { isPayload } from '../util/payload.js';
@@ -14,7 +21,7 @@ import type { Client } from './Client.js';
 import { emitAndWait } from './emitAndWait.js';
 import { Events } from './Events.js';
 
-const handlers: EventHandlers = { ...interactionHandlers, ...laneHandlers, ...messageHandlers, ...reactionHandlers, ...roleHandlers, ...roomHandlers };
+const handlers: EventHandlers = { ...directMessageHandlers, ...memberHandlers, ...interactionHandlers, ...laneHandlers, ...messageHandlers, ...reactionHandlers, ...roleHandlers, ...roomHandlers, ...inviteHandlers, ...threadHandlers, ...webhookHandlers, ...emojiHandlers, ...scheduledEventHandlers };
 
 export type EventRouterOptions = { client: Client; loader: RoomLoader; signal: AbortSignal; retriesReplay: boolean };
 
@@ -34,15 +41,16 @@ export class EventRouter {
   }
 
   async #dispatchTyped({ event, payload }: GatewayEvent): Promise<void> {
-    if (!Object.hasOwn(handlers, event)) return;
+    const direct = isPayload(payload) && payload.isDM === true && !event.startsWith('DM_');
+    const name = direct ? `DM_${event}` : event;
+    if (!Object.hasOwn(handlers, name) || (direct && event === 'MESSAGE_CREATE')) return;
     if (!isPayload(payload)) throw processingFailed(event);
-    if (payload.isDM === true) return;
     const { client, loader, signal, retriesReplay } = this.#options;
     const eventId = typeof payload.gateway_event_id === 'string' ? payload.gateway_event_id : null;
     const context = { client, loader, deletedMessages: this.#deletedMessages };
     let emissions = eventId === null ? undefined : this.#failed.get(eventId);
     try {
-      emissions ??= await handlers[event]!(context, payload);
+      emissions ??= await handlers[name]!(context, payload);
     } catch (error) {
       if (signal.aborted) return;
       throw processingFailed(event, error);

@@ -29,6 +29,10 @@ export function optionalString(source: Payload, key: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+export function nullableString(source: Payload, key: string): string | null {
+  return source[key] === null || source[key] === undefined ? null : readString(source, key);
+}
+
 export function optionalNumber(source: Payload, key: string): number | null {
   const value = source[key];
   return typeof value === 'number' ? value : null;

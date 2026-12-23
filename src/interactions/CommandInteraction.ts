@@ -12,6 +12,8 @@ import { ResolvedData } from './ResolvedData.js';
 
 abstract class CommandInteraction extends RepliableInteraction {
   declare protected readonly resolved: ResolvedData;
+  declare readonly roomId: string;
+  declare readonly member: Member;
   readonly commandId: string;
   readonly commandName: string;
 

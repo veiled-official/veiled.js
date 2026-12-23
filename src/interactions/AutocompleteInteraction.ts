@@ -1,5 +1,6 @@
 import type { CommandChoice } from '../builders/commandOptions.js';
 import type { Client } from '../client/Client.js';
+import type { Member } from '../structures/Member.js';
 import { readObject, readString, type Payload } from '../util/payload.js';
 import { VeiledError } from '../util/VeiledError.js';
 import { BaseInteraction } from './BaseInteraction.js';
@@ -8,6 +9,8 @@ import type { CommandOptionResolver } from './CommandOptionResolver.js';
 import { ResolvedData } from './ResolvedData.js';
 
 export class AutocompleteInteraction extends BaseInteraction {
+  declare readonly roomId: string;
+  declare readonly member: Member;
   readonly commandId: string;
   readonly commandName: string;
   readonly options: CommandOptionResolver;
