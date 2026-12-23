@@ -112,7 +112,7 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
       onReady: () => this.#onReady(),
       onResume: () => this.emit(Events.ShardResume, shardId),
       onDisconnect: (reason) => this.emit(Events.ShardDisconnect, reason, shardId),
-      onEventError: (error) => this.#onEventError(error),
+      onEventError: (error, event) => this.#onEventError(error, event),
       onConnectionError: (error) => this.emit(Events.ShardError, toError(error), shardId),
     });
     return session;
@@ -132,12 +132,12 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
     return emitAndWait(this, Events.Raw, event);
   }
 
-  #onEventError(error: unknown): void {
+  #onEventError(error: unknown, event: GatewayEvent): void {
     if (error instanceof VeiledError && error.code === 'ReplayAckFailed') {
       this.emit(Events.ShardError, error, this.shard[0]);
       return;
     }
-    this.emit(Events.Error, toError(error));
+    this.emit(Events.Error, toError(error), event);
   }
 }
 

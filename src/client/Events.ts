@@ -12,7 +12,7 @@ export const Events = Object.freeze({
 
 export type ClientEvents = {
   clientReady: [client: Client<true>];
-  error: [error: Error];
+  error: [error: Error, event: GatewayEvent];
   raw: [event: GatewayEvent];
   shardDisconnect: [reason: string, shardId: number];
   shardError: [error: Error, shardId: number];

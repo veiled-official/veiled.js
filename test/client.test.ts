@@ -171,7 +171,7 @@ describe('Client events', () => {
     await client.login(token);
     const failure = once(client, Events.Error);
     server.sockets[0]!.emit('MESSAGE_CREATE', { gateway_event_id: 'a', gateway_event_replayed: true });
-    expect((await failure)[0]).toMatchObject({ message: 'listener failed' });
+    expect(await failure).toMatchObject([{ message: 'listener failed' }, { event: 'MESSAGE_CREATE', payload: { gateway_event_id: 'a' } }]);
     expect(server.acknowledged).toEqual(['a']);
   });
 

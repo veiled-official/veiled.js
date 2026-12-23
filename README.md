@@ -17,7 +17,7 @@ client.once(Events.ClientReady, (ready) => {
 
 client.on(Events.Raw, ({ event }) => console.log(event));
 client.on(Events.ShardError, (error) => console.warn(error.message));
-client.on(Events.Error, console.error);
+client.on(Events.Error, (error, { event }) => console.error(event, error));
 
 await client.login(process.env.VEILED_BOT_TOKEN);
 ```
@@ -38,6 +38,14 @@ The client loads the cache at login and after each reconnect. Gateway events do 
 ## Replay
 
 After a reconnect, the gateway sends some missed events again. The client acknowledges each one after your listeners finish. If a listener fails, the client still acknowledges the event, then emits `error`. Your listeners do not receive that event again.
+
+The `error` listener also receives the event that failed. A bot can save it and process it later:
+
+```js
+client.on(Events.Error, (error, { event, payload }) => {
+  console.error(event, payload.gateway_event_id, error);
+});
+```
 
 To retry failed events, set `autoAcknowledgeReplay: false`. Then call `client.gateway.acknowledgeReplay(eventId)` for each replayed event, or `client.gateway.retryReplay(eventId)` to run your listeners again. The event ID is `payload.gateway_event_id`, and a replayed event has `payload.gateway_event_replayed` set to `true`. The gateway sends the next missed event only after you acknowledge the current one.
 

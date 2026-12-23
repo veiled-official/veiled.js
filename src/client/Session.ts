@@ -13,7 +13,7 @@ export type SessionOptions = Pick<
   onReady: () => void;
   onResume: () => void;
   onDisconnect: (reason: string) => void;
-  onEventError: (error: unknown) => void;
+  onEventError: (error: unknown, event: GatewayEvent) => void;
   onConnectionError: (error: unknown) => void;
   reloadDelayMs?: number;
 };
