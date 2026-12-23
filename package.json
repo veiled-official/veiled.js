@@ -1,0 +1,41 @@
+{
+  "name": "veiledjs",
+  "version": "2.0.0-alpha.0",
+  "private": true,
+  "description": "Bot library for Veiled",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/veiled-official/veiled.js.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "smoke": "node test/smoke/import.mjs && node test/smoke/require.cjs"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "socket.io": "^4.8.4",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
