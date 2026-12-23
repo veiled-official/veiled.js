@@ -1,5 +1,9 @@
+import { awaitCollected, awaitFirst, Collector, type AwaitOptions, type CollectorOptions } from '../collectors/Collector.js';
+import { componentSource, messageSource, type ComponentArgs, type ComponentCollectorOptions } from '../collectors/sources.js';
+import type { MessageComponentInteraction } from '../interactions/MessageComponentInteraction.js';
 import { MessageManager, type BulkDeleteTarget } from '../managers/MessageManager.js';
 import type { MessageCreateOptions } from '../rest/messageBody.js';
+import type { Collection } from '../util/Collection.js';
 import { optionalNumber, optionalString, readString, readTimestamp, type Payload } from '../util/payload.js';
 import type { Message } from './Message.js';
 import type { Room } from './Room.js';
@@ -65,5 +69,21 @@ export class Lane extends Structure {
 
   async sendTyping(): Promise<void> {
     await this.client.rest.post(`lanes/${encodeURIComponent(this.id)}/typing`);
+  }
+
+  createMessageCollector(options: CollectorOptions<[message: Message]> = {}): Collector<[message: Message]> {
+    return new Collector(this.client, messageSource(this.id), options);
+  }
+
+  awaitMessages({ errors, ...options }: AwaitOptions<[message: Message]> = {}): Promise<Collection<string, Message>> {
+    return awaitCollected(this.createMessageCollector(options), errors);
+  }
+
+  createMessageComponentCollector({ componentType, ...options }: ComponentCollectorOptions = {}): Collector<ComponentArgs> {
+    return new Collector(this.client, componentSource({ laneId: this.id }, componentType), options);
+  }
+
+  awaitMessageComponent(options: Omit<ComponentCollectorOptions, 'max'> = {}): Promise<MessageComponentInteraction> {
+    return awaitFirst(this.createMessageComponentCollector({ ...options, max: 1 }));
   }
 }

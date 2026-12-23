@@ -2,7 +2,7 @@ import { Events } from '../../client/Events.js';
 import { readString } from '../../util/payload.js';
 import type { Emission, EventHandler, EventHandlers } from './handler.js';
 
-const onRoleChange: EventHandler = async ({ loader }, payload) => {
+export const onRoleChange: EventHandler = async ({ loader }, payload) => {
   const changes = await loader.refreshRoles(readString(payload, 'roomId'));
   if (!changes) return [];
   return [

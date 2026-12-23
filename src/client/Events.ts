@@ -1,4 +1,5 @@
 import type { GatewayEvent } from '../gateway/EventDispatcher.js';
+import type { Interaction } from '../interactions/createInteraction.js';
 import type { Lane } from '../structures/Lane.js';
 import type { Message, PartialMessage } from '../structures/Message.js';
 import type { MessageReaction } from '../structures/MessageReaction.js';
@@ -9,8 +10,10 @@ import type { Collection } from '../util/Collection.js';
 import type { Client } from './Client.js';
 
 export const Events = Object.freeze({
+  ClientDestroy: 'clientDestroy',
   ClientReady: 'clientReady',
   Error: 'error',
+  InteractionCreate: 'interactionCreate',
   LaneCreate: 'laneCreate',
   LaneDelete: 'laneDelete',
   LaneUpdate: 'laneUpdate',
@@ -33,8 +36,10 @@ export const Events = Object.freeze({
 });
 
 export type ClientEvents = {
+  clientDestroy: [];
   clientReady: [client: Client<true>];
   error: [error: Error, event: GatewayEvent];
+  interactionCreate: [interaction: Interaction];
   laneCreate: [lane: Lane];
   laneDelete: [lane: Lane];
   laneUpdate: [previous: Lane, current: Lane];

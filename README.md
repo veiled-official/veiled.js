@@ -2,19 +2,26 @@
 
 A bot library for Veiled that works like discord.js. It uses Veiled names: `Room`, `Lane` and `Member`.
 
-This is an early alpha. It supports rooms, lanes, roles, messages, reactions, files and embeds. Interactions, members, threads and direct messages are not available yet.
+This is an early alpha. It supports rooms, lanes, roles, messages, reactions, files, embeds, commands, interactions and collectors. Member management, threads and direct messages are not available yet.
 
 Requires Node.js 22.12 or newer.
 
 ```js
-import { Client, Events, GatewayIntentBits } from 'veiledjs';
+import { Client, Events, GatewayIntentBits, SlashCommandBuilder } from 'veiledjs';
 
 const client = new Client({
-  intents: [GatewayIntentBits.Rooms, GatewayIntentBits.Messages, GatewayIntentBits.MessageContent],
+  intents: [GatewayIntentBits.Rooms, GatewayIntentBits.Messages, GatewayIntentBits.MessageContent, GatewayIntentBits.Interactions],
 });
 
-client.once(Events.ClientReady, (ready) => {
+const ping = new SlashCommandBuilder().setName('ping').setDescription('Replies with Pong');
+
+client.once(Events.ClientReady, async (ready) => {
+  await ready.application.commands.set([ping]);
   console.log(`Logged in as ${ready.user.username} in ${ready.rooms.cache.size} rooms`);
+});
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isChatInputCommand() && interaction.commandName === 'ping') await interaction.reply('Pong');
 });
 
 client.on(Events.MessageCreate, async (message) => {
@@ -60,11 +67,69 @@ await lane.bulkDelete(10);
 - `lane.messages.fetch()` always asks the API. `lane.messages.cache` holds the last 200 messages of the lane.
 - `edit()` returns a new `Message`. The cached message changes when the gateway sends the update.
 
+## Commands
+
+`client.application.commands.set(commands, roomId)` replaces all commands of the bot in one room. Without `roomId`, it replaces the global commands. Veiled has no route that adds one command, so there is no `create()`. Use `fetch({ roomId })` to list commands and `delete(id)` to delete one.
+
+```js
+const warn = new SlashCommandBuilder()
+  .setName('warn')
+  .setDescription('Warn a member')
+  .setDefaultMemberPermissions('KickMembers')
+  .addUserOption((option) => option.setName('who').setDescription('Member').setRequired())
+  .addStringOption((option) => option.setName('why').setDescription('Reason').setAutocomplete());
+```
+
+Read the values with `interaction.options.getUser('who', true)`, `getString('why')` and the other `get` methods. Use `ContextMenuCommandBuilder` for user and message commands.
+
+## Interactions
+
+```js
+const row = new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId('confirm').setLabel('Confirm').setStyle(ButtonStyle.Danger),
+);
+const reply = await interaction.reply({ content: 'Are you sure?', components: [row], ephemeral: true });
+const button = await reply.awaitMessageComponent({ time: 30_000 });
+await button.update({ content: 'Done', components: [] });
+```
+
+- Commands, components and modals have `reply`, `deferReply`, `editReply`, `fetchReply`, `deleteReply` and `followUp`. Components, and modals that a component opened, also have `update` and `deferUpdate`.
+- Commands and components have `showModal` and `awaitModalSubmit`. Autocomplete has `respond`.
+- Answer a command, or call `deferReply()`, within 3 minutes. Veiled waits only about 2.75 seconds for autocomplete.
+- `reply()`, `editReply()` and `followUp()` return an `InteractionReply`, not a `Message`. Call its `fetch()` to load the content.
+- For a private reply, set `ephemeral: true` or `flags: MessageFlags.Ephemeral`.
+- After `deferUpdate()` on a public message, the first `followUp()` must be public. Veiled refuses a private one.
+- After you update a private command reply, Veiled refuses `followUp()` on that interaction.
+- Call `download()` on an attachment option before `deferReply()`. Veiled refuses the download after it.
+- A select menu always has `values`. On a public message, Veiled does not send the selected users, so `interaction.users` is empty.
+- Veiled refuses its own custom emoji in buttons and select menus. Unicode emoji work.
+- Interactions in direct messages arrive only in the `raw` event.
+
+`ContainerBuilder`, `SectionBuilder`, `TextDisplayBuilder` and the other layout builders go in `components` too. You cannot combine them with `content` or `embeds`.
+
+## Collectors
+
+```js
+const answers = await lane.awaitMessages({ filter: (message) => message.author.id === userId, max: 1, time: 30_000 });
+
+const collector = message.createReactionCollector({ time: 60_000 });
+collector.on('collect', (reaction, user) => console.log(reaction.emoji.name, user.id));
+collector.on('end', (collected, reason) => console.log(collected.size, reason));
+```
+
+- Lanes, messages and interaction replies have `createMessageComponentCollector` and `awaitMessageComponent`. Lanes also have `createMessageCollector` and `awaitMessages`. Messages also have `createReactionCollector` and `awaitReactions`.
+- The options are `filter`, `time`, `idle` and `max`.
+- `awaitMessageComponent` and `awaitModalSubmit` reject with `CollectorEnded` when nothing arrives. `awaitMessages` and `awaitReactions` resolve with what they have, unless `errors` contains the end reason.
+- A failed `collect` listener goes to the client `error` event. Handle errors inside an `end` listener yourself.
+- A lane collector also receives messages from threads in that lane. A collector does not stop when its message is deleted.
+
 ## Events
 
 | Event | When it fires |
 | --- | --- |
 | `clientReady` | The bot is connected and its cache is loaded |
+| `clientDestroy` | You called `client.destroy()`, or the login failed |
+| `interactionCreate` | A member used a command, a component, a modal or autocomplete |
 | `messageCreate`, `messageDelete` | A message was sent or deleted |
 | `messageUpdate` | A message changed. Your listener receives the old and the new message |
 | `messageDeleteBulk` | Several messages were deleted together |

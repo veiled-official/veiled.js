@@ -1,5 +1,6 @@
 import type { GatewayEvent } from '../gateway/EventDispatcher.js';
 import type { Emission, EventHandlers } from '../gateway/events/handler.js';
+import { interactionHandlers } from '../gateway/events/interactions.js';
 import { laneHandlers } from '../gateway/events/lanes.js';
 import { messageHandlers } from '../gateway/events/messages.js';
 import { reactionHandlers } from '../gateway/events/reactions.js';
@@ -13,7 +14,7 @@ import type { Client } from './Client.js';
 import { emitAndWait } from './emitAndWait.js';
 import { Events } from './Events.js';
 
-const handlers: EventHandlers = { ...laneHandlers, ...messageHandlers, ...reactionHandlers, ...roleHandlers, ...roomHandlers };
+const handlers: EventHandlers = { ...interactionHandlers, ...laneHandlers, ...messageHandlers, ...reactionHandlers, ...roleHandlers, ...roomHandlers };
 
 export type EventRouterOptions = { client: Client; loader: RoomLoader; signal: AbortSignal; retriesReplay: boolean };
 

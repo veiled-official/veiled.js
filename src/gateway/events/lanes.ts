@@ -2,7 +2,7 @@ import { Events } from '../../client/Events.js';
 import { readString } from '../../util/payload.js';
 import type { Emission, EventHandler, EventHandlers } from './handler.js';
 
-const onLaneChange: EventHandler = async ({ loader }, payload) => {
+export const onLaneChange: EventHandler = async ({ loader }, payload) => {
   const changes = await loader.refreshLanes(readString(payload, 'roomId'));
   if (!changes) return [];
   return [

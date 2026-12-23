@@ -67,7 +67,7 @@ export class REST {
     const headers = this.#headers(init);
     return this.#queue.run({
       key: routeKey(method, url),
-      serial: method !== 'GET',
+      serial: method !== 'GET' && !url.pathname.includes('/interactions/'),
       signal: init.signal ?? undefined,
       send: () => this.#attempt(url, { ...init, method, headers }, read),
     });

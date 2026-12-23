@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AttachmentBuilder, Client, EmbedBuilder, Events, GatewayIntentBits, PartialMessage, type ClientOptions, type Lane, type Message, type MessageCreateOptions } from '../src/index.js';
+import { AttachmentBuilder, Client, EmbedBuilder, Events, GatewayIntentBits, MessageFlags, PartialMessage, type ClientOptions, type Lane, type Message, type MessageCreateOptions } from '../src/index.js';
 import { FakeVeiled, messageData } from './support/FakeVeiled.js';
 import { token } from './support/token.js';
 
@@ -173,7 +173,8 @@ describe('Message requests', () => {
   });
 
   it.each([
-    ['components', { components: [] }, 'UnsupportedOption'],
+    ['tts', { tts: true }, 'UnsupportedOption'],
+    ['a private message', { content: 'x', flags: MessageFlags.Ephemeral }, 'UnsupportedOption'],
     ['a remote file', { files: ['https://example.test/a.png'] }, 'UnsupportedOption'],
     ['eleven files', { files: Array(11).fill(Buffer.from('x')) }, 'TooManyFiles'],
   ])('refuses %s before it sends a request', async (_name, options, code) => {

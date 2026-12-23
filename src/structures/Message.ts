@@ -1,4 +1,8 @@
 import type { MessageManager } from '../managers/MessageManager.js';
+import type { ComponentData } from '../builders/components.js';
+import { awaitCollected, awaitFirst, Collector, type AwaitOptions, type CollectorOptions } from '../collectors/Collector.js';
+import { componentSource, reactionSource, type ComponentArgs, type ComponentCollectorOptions, type ReactionArgs } from '../collectors/sources.js';
+import type { MessageComponentInteraction } from '../interactions/MessageComponentInteraction.js';
 import { ReactionManager } from '../managers/ReactionManager.js';
 import type { MessageCreateOptions, MessageEditOptions } from '../rest/messageBody.js';
 import { Collection } from '../util/Collection.js';
@@ -6,6 +10,7 @@ import { isPayload, optionalString, readObject, readObjects, readTimestamp, type
 import { Attachment } from './Attachment.js';
 import { readEmbed, type EmbedData } from './embed.js';
 import type { Lane } from './Lane.js';
+import type { MessageReaction } from './MessageReaction.js';
 import type { ReactionEmoji } from './ReactionEmoji.js';
 import type { Room } from './Room.js';
 import { Structure } from './Structure.js';
@@ -60,6 +65,22 @@ abstract class BaseMessage extends Structure {
   unpin(): Promise<void> {
     return this.manager.unpin(this.id);
   }
+
+  createReactionCollector(options: CollectorOptions<ReactionArgs> = {}): Collector<ReactionArgs> {
+    return new Collector(this.client, reactionSource(this.id), options);
+  }
+
+  awaitReactions({ errors, ...options }: AwaitOptions<ReactionArgs> = {}): Promise<Collection<string, MessageReaction>> {
+    return awaitCollected(this.createReactionCollector(options), errors);
+  }
+
+  createMessageComponentCollector({ componentType, ...options }: ComponentCollectorOptions = {}): Collector<ComponentArgs> {
+    return new Collector(this.client, componentSource({ messageId: this.id }, componentType), options);
+  }
+
+  awaitMessageComponent(options: Omit<ComponentCollectorOptions, 'max'> = {}): Promise<MessageComponentInteraction> {
+    return awaitFirst(this.createMessageComponentCollector({ ...options, max: 1 }));
+  }
 }
 
 export class PartialMessage extends BaseMessage {
@@ -73,6 +94,7 @@ export class Message extends BaseMessage {
   content = '';
   author!: User;
   embeds: EmbedData[] = [];
+  components: ComponentData[] = [];
   attachments = new Collection<string, Attachment>();
   pinned!: boolean;
   threadId!: string | null;
@@ -97,6 +119,7 @@ export class Message extends BaseMessage {
     this.editedTimestamp = data.isEdited === true ? readTimestamp(data, 'updatedAt') : null;
     if (typeof data.content === 'string') this.content = data.content;
     if (Array.isArray(data.embeds)) this.embeds = data.embeds.filter(isPayload).map(readEmbed);
+    if (Array.isArray(data.components)) this.components = data.components.filter(isPayload) as ComponentData[];
     if (Array.isArray(data.reactions)) this.reactions.replace(readObjects(data, 'reactions'));
     if (Array.isArray(data.attachments)) this.attachments = this.#readAttachments(data);
   }

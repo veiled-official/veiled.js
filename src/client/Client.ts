@@ -65,7 +65,7 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
       const url = await this.#gatewayUrl(signal);
       signal.throwIfAborted();
       this.user = new ClientUser(this, readObject(identity, 'user'));
-      this.application = new ClientApplication(readObject(identity, 'application'));
+      this.application = new ClientApplication(this, readObject(identity, 'application'));
       this.#session = this.#createSession(url, token, signal);
       await this.#session.start();
     } catch (error) {
@@ -86,6 +86,7 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
     this.readyAt = null as WhenReady<Ready, Date>;
     this.rooms.cache.clear();
     this.lanes.cache.clear();
+    this.emit(Events.ClientDestroy);
   }
 
   async #gatewayUrl(signal: AbortSignal): Promise<string> {
