@@ -3,21 +3,27 @@ import { holderOf } from '../../managers/holderOf.js';
 import type { MessageManager } from '../../managers/MessageManager.js';
 import { PartialMessage, type Message } from '../../structures/Message.js';
 import { Collection } from '../../util/Collection.js';
-import { readString } from '../../util/payload.js';
+import { isPayload, readString, type Payload } from '../../util/payload.js';
 import type { EventHandler, EventHandlers } from './handler.js';
 import { findMessages } from './messageLane.js';
 
+function flatten(payload: Payload): Payload {
+  return isPayload(payload.message) ? { ...payload, ...payload.message } : payload;
+}
+
 const onMessageCreate: EventHandler = async (context, payload) => {
-  const messages = await findMessages(context, payload);
-  return [[Events.MessageCreate, messages.add(payload)]];
+  const data = flatten(payload);
+  const messages = await findMessages(context, data);
+  return [[Events.MessageCreate, messages.add(data)]];
 };
 
 const onMessageUpdate: EventHandler = async (context, payload) => {
-  const messages = await findMessages(context, payload);
-  const id = readString(payload, 'id');
+  const data = flatten(payload);
+  const messages = await findMessages(context, data);
+  const id = readString(data, 'id');
   if (context.deletedMessages.has(id)) return [];
   const previous = messages.cache.get(id)?.clone() ?? new PartialMessage(messages, { id });
-  return [[Events.MessageUpdate, previous, messages.add(payload)]];
+  return [[Events.MessageUpdate, previous, messages.add(data)]];
 };
 
 export function onMessageDelete(find: typeof findMessages): EventHandler {

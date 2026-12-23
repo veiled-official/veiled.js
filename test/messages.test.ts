@@ -143,6 +143,19 @@ describe('Messages', () => {
     expect(seen[1]).toBe(seen[0]);
   });
 
+  it('reads a replayed message, which Veiled puts inside another object', async () => {
+    const [created, updated] = [vi.fn(), vi.fn()];
+    client.on(Events.MessageCreate, created);
+    client.on(Events.MessageUpdate, updated);
+    const replay = (id: string, extra = {}) => ({ roomId: 'room-1', laneId: 'lane-1', message: messageData('r1', extra), gateway_event_id: id, gateway_event_replayed: true });
+    receive('MESSAGE_CREATE', replay('e8'));
+    receive('MESSAGE_UPDATE', replay('e9', { content: 'new', isEdited: true }));
+    await vi.waitFor(() => expect(updated).toHaveBeenCalledOnce());
+    expect(created.mock.calls[0]![0]).toMatchObject({ id: 'r1', roomId: 'room-1' });
+    expect(updated.mock.calls[0]).toMatchObject([{ content: 'hello' }, { content: 'new' }]);
+    await vi.waitFor(() => expect(server.acknowledged).toEqual(['e8', 'e9']));
+  });
+
   it('keeps at most 200 messages in a lane', async () => {
     for (let index = 0; index < 201; index += 1) lane.messages.add(messageData(`m${index}`));
     expect([lane.messages.cache.size, lane.messages.cache.firstKey()]).toEqual([200, 'm1']);
