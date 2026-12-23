@@ -1,0 +1,125 @@
+import type { MessageManager } from '../managers/MessageManager.js';
+import { ReactionManager } from '../managers/ReactionManager.js';
+import type { MessageCreateOptions, MessageEditOptions } from '../rest/messageBody.js';
+import { Collection } from '../util/Collection.js';
+import { isPayload, optionalString, readObject, readObjects, readTimestamp, type Payload } from '../util/payload.js';
+import { Attachment } from './Attachment.js';
+import { readEmbed, type EmbedData } from './embed.js';
+import type { Lane } from './Lane.js';
+import type { ReactionEmoji } from './ReactionEmoji.js';
+import type { Room } from './Room.js';
+import { Structure } from './Structure.js';
+import { User } from './User.js';
+
+abstract class BaseMessage extends Structure {
+  declare protected readonly manager: MessageManager;
+  readonly laneId: string;
+  readonly roomId: string | null;
+
+  constructor(manager: MessageManager, data: Payload) {
+    super(manager.client, data);
+    Object.defineProperty(this, 'manager', { value: manager });
+    this.laneId = manager.laneId;
+    this.roomId = manager.roomId;
+  }
+
+  get lane(): Lane | null {
+    return this.client.lanes.cache.get(this.laneId) ?? null;
+  }
+
+  get room(): Room | null {
+    return this.roomId === null ? null : this.client.rooms.cache.get(this.roomId) ?? null;
+  }
+
+  fetch(): Promise<Message> {
+    return this.manager.fetch(this.id);
+  }
+
+  reply(options: string | MessageCreateOptions): Promise<Message> {
+    const content = typeof options === 'string' ? { content: options } : options;
+    return this.manager.send({ ...content, replyToId: this.id });
+  }
+
+  edit(options: string | MessageEditOptions): Promise<Message> {
+    return this.manager.edit(this.id, options);
+  }
+
+  async delete(): Promise<this> {
+    await this.manager.delete(this.id);
+    return this;
+  }
+
+  react(emoji: string | ReactionEmoji): Promise<void> {
+    return this.manager.react(this.id, emoji);
+  }
+
+  pin(): Promise<void> {
+    return this.manager.pin(this.id);
+  }
+
+  unpin(): Promise<void> {
+    return this.manager.unpin(this.id);
+  }
+}
+
+export class PartialMessage extends BaseMessage {
+  readonly partial = true;
+}
+
+export class Message extends BaseMessage {
+  readonly partial = false;
+  readonly reactions = new ReactionManager(this);
+  readonly uploadFailures: readonly string[];
+  content = '';
+  author!: User;
+  embeds: EmbedData[] = [];
+  attachments = new Collection<string, Attachment>();
+  pinned!: boolean;
+  threadId!: string | null;
+  replyToId!: string | null;
+  webhookId!: string | null;
+  createdTimestamp!: number;
+  editedTimestamp!: number | null;
+
+  constructor(manager: MessageManager, data: Payload, uploadFailures: readonly string[] = []) {
+    super(manager, data);
+    this.uploadFailures = uploadFailures;
+    this.patch(data);
+  }
+
+  patch(data: Payload): void {
+    this.author = new User(this.client, readObject(data, 'author'));
+    this.pinned = data.isPinned === true;
+    this.threadId = optionalString(data, 'threadId');
+    this.replyToId = optionalString(data, 'replyToId');
+    this.webhookId = optionalString(data, 'webhookId');
+    this.createdTimestamp = readTimestamp(data, 'createdAt');
+    this.editedTimestamp = data.isEdited === true ? readTimestamp(data, 'updatedAt') : null;
+    if (typeof data.content === 'string') this.content = data.content;
+    if (Array.isArray(data.embeds)) this.embeds = data.embeds.filter(isPayload).map(readEmbed);
+    if (Array.isArray(data.reactions)) this.reactions.replace(readObjects(data, 'reactions'));
+    if (Array.isArray(data.attachments)) this.attachments = this.#readAttachments(data);
+  }
+
+  get createdAt(): Date {
+    return new Date(this.createdTimestamp);
+  }
+
+  get editedAt(): Date | null {
+    return this.editedTimestamp === null ? null : new Date(this.editedTimestamp);
+  }
+
+  override reply(options: string | MessageCreateOptions): Promise<Message> {
+    const content = typeof options === 'string' ? { content: options } : options;
+    return super.reply(this.threadId === null ? content : { ...content, threadId: this.threadId });
+  }
+
+  override toString(): string {
+    return this.content;
+  }
+
+  #readAttachments(data: Payload): Collection<string, Attachment> {
+    const attachments = readObjects(data, 'attachments').map((attachment) => new Attachment(this.client, attachment));
+    return new Collection(attachments.map((attachment) => [attachment.id, attachment]));
+  }
+}

@@ -4,7 +4,7 @@ import type { GatewayConnection } from '../gateway/GatewayConnection.js';
 import { discoveredGatewayUrl, normalizeGatewayUrl } from '../gateway/gatewayUrl.js';
 import { assertShard, type Shard } from '../gateway/shard.js';
 import { CacheManager } from '../managers/CacheManager.js';
-import { loadRooms } from '../managers/loadRooms.js';
+import { RoomLoader } from '../managers/RoomLoader.js';
 import { REST } from '../rest/REST.js';
 import type { Lane } from '../structures/Lane.js';
 import type { Room } from '../structures/Room.js';
@@ -14,7 +14,7 @@ import { VeiledError } from '../util/VeiledError.js';
 import { ClientApplication } from './ClientApplication.js';
 import type { ClientOptions } from './ClientOptions.js';
 import { ClientUser } from './ClientUser.js';
-import { emitAndWait } from './emitAndWait.js';
+import { EventRouter } from './EventRouter.js';
 import { Events, type ClientEvents } from './Events.js';
 import { Session } from './Session.js';
 
@@ -64,7 +64,7 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
       const identity = await this.rest.get('bots/@me', { signal });
       const url = await this.#gatewayUrl(signal);
       signal.throwIfAborted();
-      this.user = new ClientUser(readObject(identity, 'user'));
+      this.user = new ClientUser(this, readObject(identity, 'user'));
       this.application = new ClientApplication(readObject(identity, 'application'));
       this.#session = this.#createSession(url, token, signal);
       await this.#session.start();
@@ -84,8 +84,8 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
     this.user = null as WhenReady<Ready, ClientUser>;
     this.application = null as WhenReady<Ready, ClientApplication>;
     this.readyAt = null as WhenReady<Ready, Date>;
-    this.rooms.replace([]);
-    this.lanes.replace([]);
+    this.rooms.cache.clear();
+    this.lanes.cache.clear();
   }
 
   async #gatewayUrl(signal: AbortSignal): Promise<string> {
@@ -96,7 +96,9 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
   #createSession(url: string, token: string, signal: AbortSignal): Session {
     const { autoAcknowledgeReplay, replayReceiptStore } = this.#options;
     const [shardId] = this.shard;
-    const session: Session = new Session({
+    const loader = new RoomLoader(this, signal);
+    const router = new EventRouter({ client: this, loader, signal, retriesReplay: autoAcknowledgeReplay === false });
+    return new Session({
       url,
       token,
       intents: this.intents.bitfield,
@@ -104,23 +106,14 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
       ackTimeoutMs: this.rest.requestTimeoutMs,
       ...(autoAcknowledgeReplay === undefined ? {} : { autoAcknowledgeReplay }),
       ...(replayReceiptStore ? { replayReceiptStore } : {}),
-      load: async () => {
-        const rooms = await loadRooms(this.rest, signal);
-        if (this.#session === session) this.#cache(rooms);
-      },
-      dispatch: (event) => this.#dispatch(event),
+      load: () => loader.loadAll(),
+      dispatch: (event) => router.dispatch(event),
       onReady: () => this.#onReady(),
       onResume: () => this.emit(Events.ShardResume, shardId),
       onDisconnect: (reason) => this.emit(Events.ShardDisconnect, reason, shardId),
       onEventError: (error, event) => this.#onEventError(error, event),
       onConnectionError: (error) => this.emit(Events.ShardError, toError(error), shardId),
     });
-    return session;
-  }
-
-  #cache(rooms: Room[]): void {
-    this.rooms.replace(rooms);
-    this.lanes.replace(rooms.flatMap((room) => room.lanes.cache.toJSON()));
   }
 
   #onReady(): void {
@@ -128,12 +121,8 @@ export class Client<Ready extends boolean = boolean> extends EventEmitter<Client
     this.emit(Events.ClientReady, this as unknown as Client<true>);
   }
 
-  #dispatch(event: GatewayEvent): Promise<void> {
-    return emitAndWait(this, Events.Raw, event);
-  }
-
   #onEventError(error: unknown, event: GatewayEvent): void {
-    if (error instanceof VeiledError && error.code === 'ReplayAckFailed') {
+    if (error instanceof VeiledError && ['EventProcessingFailed', 'ReplayAckFailed'].includes(error.code)) {
       this.emit(Events.ShardError, error, this.shard[0]);
       return;
     }

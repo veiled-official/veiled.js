@@ -1,13 +1,36 @@
-import { createServer, type Server as HttpServer } from 'node:http';
+import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { text } from 'node:stream/consumers';
 import { Server, type Socket } from 'socket.io';
 
 export type Reply = { status?: number; body: unknown; headers?: Record<string, string>; wait?: Promise<void> };
 
 const createdAt = '2026-01-02T03:04:05.000Z';
 
+export function messageData(id: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id,
+    laneId: 'lane-1',
+    lane: { roomId: 'room-1' },
+    userId: 'user-2',
+    author: { id: 'user-2', username: 'mara', displayName: null, avatar: null, isBot: false },
+    content: 'hello',
+    createdAt,
+    updatedAt: createdAt,
+    isEdited: false,
+    isPinned: false,
+    replyToId: null,
+    threadId: null,
+    webhookId: null,
+    embeds: [],
+    attachments: [],
+    reactions: [],
+    ...extra,
+  };
+}
+
 export class FakeVeiled {
-  readonly requests: { method: string; path: string; authorization: string | undefined; at: number }[] = [];
+  readonly requests: { method: string; path: string; authorization: string | undefined; at: number; body: unknown }[] = [];
   readonly routes = new Map<string, () => Reply>();
   readonly sockets: Socket[] = [];
   readonly acknowledged: string[] = [];
@@ -19,7 +42,9 @@ export class FakeVeiled {
     this.#http = createServer(async (request, response) => {
       const path = (request.url ?? '').replace('/api/v1', '');
       const { method = 'GET' } = request;
-      this.requests.push({ method, path, authorization: request.headers.authorization, at: Date.now() });
+      const seen = { method, path, authorization: request.headers.authorization, at: Date.now(), body: undefined as unknown };
+      this.requests.push(seen);
+      seen.body = await readBody(request);
       const reply = this.routes.get(`${method} ${path}`)?.() ?? { status: 404, body: { error: 'Not found' } };
       await reply.wait;
       response.writeHead(reply.status ?? 200, { 'content-type': 'application/json', ...reply.headers });
@@ -74,4 +99,9 @@ export class FakeVeiled {
       roles: [{ id: 'role-1', roomId: 'room-1', name: '@everyone', color: 0, position: 0, permissions: '1024', isEveryone: true, isManaged: false, isMentionable: true, hoist: false, icon: null, createdAt }],
     });
   }
+}
+
+async function readBody(request: IncomingMessage): Promise<unknown> {
+  const raw = await text(request);
+  return request.headers['content-type'] === 'application/json' && raw ? JSON.parse(raw) : raw;
 }

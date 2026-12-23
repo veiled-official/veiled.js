@@ -1,15 +1,20 @@
 export type VeiledErrorCode =
   | 'AlreadyLoggedIn'
+  | 'EventProcessingFailed'
   | 'GatewayConnectFailed'
   | 'GatewayDisconnected'
   | 'GatewayUrlInsecure'
   | 'InvalidBitField'
+  | 'InvalidColor'
   | 'LoginAborted'
   | 'MalformedResponse'
+  | 'MessageNotFound'
   | 'NotLoggedIn'
   | 'ReplayAckFailed'
   | 'ReplayNotFound'
-  | 'TokenInvalid';
+  | 'TokenInvalid'
+  | 'TooManyFiles'
+  | 'UnsupportedOption';
 
 export class VeiledError extends Error {
   readonly code: VeiledErrorCode;

@@ -1,0 +1,43 @@
+import { Events } from '../../client/Events.js';
+import type { MessageManager } from '../../managers/MessageManager.js';
+import { PartialMessage, type Message } from '../../structures/Message.js';
+import { Collection } from '../../util/Collection.js';
+import { readString } from '../../util/payload.js';
+import type { EventHandler, EventHandlers } from './handler.js';
+import { findMessages } from './messageLane.js';
+
+const onMessageCreate: EventHandler = async (context, payload) => {
+  const messages = await findMessages(context, payload);
+  return [[Events.MessageCreate, messages.add(payload)]];
+};
+
+const onMessageUpdate: EventHandler = async (context, payload) => {
+  const messages = await findMessages(context, payload);
+  const id = readString(payload, 'id');
+  if (context.deletedMessages.has(id)) return [];
+  const previous = messages.cache.get(id)?.clone() ?? new PartialMessage(messages, { id });
+  return [[Events.MessageUpdate, previous, messages.add(payload)]];
+};
+
+const onMessageDelete: EventHandler = async (context, payload) => {
+  const messages = await findMessages(context, payload);
+  const bulk = Array.isArray(payload.messageIds);
+  const ids = bulk ? (payload.messageIds as unknown[]).map(String) : [readString(payload, 'messageId')];
+  const removed = ids.filter((id) => !context.deletedMessages.has(id)).map((id) => remove(messages, id));
+  for (const { id } of removed) context.deletedMessages.add(id);
+  if (!bulk) return removed.map((message) => [Events.MessageDelete, message]);
+  const { lane } = removed[0] ?? {};
+  return removed.length === 0 ? [] : [[Events.MessageBulkDelete, new Collection(removed.map((message) => [message.id, message])), lane ?? null]];
+};
+
+function remove(messages: MessageManager, id: string): Message | PartialMessage {
+  const message = messages.cache.get(id) ?? new PartialMessage(messages, { id });
+  messages.cache.delete(id);
+  return message;
+}
+
+export const messageHandlers: EventHandlers = {
+  MESSAGE_CREATE: onMessageCreate,
+  MESSAGE_UPDATE: onMessageUpdate,
+  MESSAGE_DELETE: onMessageDelete,
+};

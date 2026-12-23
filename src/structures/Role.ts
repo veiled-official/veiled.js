@@ -1,24 +1,28 @@
 import { optionalNumber, optionalString, readString, readTimestamp, type Payload } from '../util/payload.js';
 import { PermissionsBitField, type PermissionResolvable } from '../util/PermissionsBitField.js';
 import type { Room } from './Room.js';
+import { Structure } from './Structure.js';
 
-export class Role {
-  readonly id: string;
+export class Role extends Structure {
   readonly room: Room;
-  readonly name: string;
-  readonly color: number;
-  readonly position: number;
-  readonly permissions: PermissionsBitField;
-  readonly everyone: boolean;
-  readonly managed: boolean;
-  readonly mentionable: boolean;
-  readonly hoist: boolean;
-  readonly icon: string | null;
-  readonly createdTimestamp: number;
+  name!: string;
+  color!: number;
+  position!: number;
+  permissions!: PermissionsBitField;
+  everyone!: boolean;
+  managed!: boolean;
+  mentionable!: boolean;
+  hoist!: boolean;
+  icon!: string | null;
+  createdTimestamp!: number;
 
   constructor(room: Room, data: Payload) {
-    this.id = readString(data, 'id');
+    super(room.client, data);
     this.room = room;
+    this.patch(data);
+  }
+
+  patch(data: Payload): void {
     this.name = readString(data, 'name');
     this.color = optionalNumber(data, 'color') ?? 0;
     this.position = optionalNumber(data, 'position') ?? 0;

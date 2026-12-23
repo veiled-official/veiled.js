@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { inspect } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Client, Events, GatewayIntentBits, type ClientOptions, type GatewayEvent } from '../src/index.js';
-import { FakeVeiled } from './support/FakeVeiled.js';
+import { FakeVeiled, messageData } from './support/FakeVeiled.js';
 import { token } from './support/token.js';
 
 let server: FakeVeiled;
@@ -62,7 +62,7 @@ describe('Client login', () => {
     client.once(Events.ClientReady, () => void order.push('ready'));
     const login = client.login(token);
     await vi.waitFor(() => expect(server.requests.at(-1)?.path).toMatch(/lanes|roles/));
-    server.sockets[0]!.emit('MESSAGE_CREATE', { gateway_event_id: 'a', gateway_event_replayed: true });
+    server.sockets[0]!.emit('MESSAGE_CREATE', messageData('m1', { gateway_event_id: 'a', gateway_event_replayed: true }));
     server.sockets[0]!.emit('TYPING_START', {});
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect([order, server.acknowledged]).toEqual([[], []]);
@@ -136,7 +136,7 @@ describe('Client login', () => {
     client.once(Events.ClientReady, () => client.destroy());
     const login = client.login(token);
     await vi.waitFor(() => expect(server.requests.at(-1)?.path).toBe('/bots/@me/rooms'));
-    server.sockets[0]!.emit('MESSAGE_CREATE', {});
+    server.sockets[0]!.emit('MESSAGE_CREATE', messageData('m1'));
     await new Promise((resolve) => setTimeout(resolve, 50));
     load.resolve();
     await login;
@@ -170,7 +170,7 @@ describe('Client events', () => {
     client.on(Events.Raw, async () => { throw new Error('listener failed'); });
     await client.login(token);
     const failure = once(client, Events.Error);
-    server.sockets[0]!.emit('MESSAGE_CREATE', { gateway_event_id: 'a', gateway_event_replayed: true });
+    server.sockets[0]!.emit('MESSAGE_CREATE', messageData('m1', { gateway_event_id: 'a', gateway_event_replayed: true }));
     expect(await failure).toMatchObject([{ message: 'listener failed' }, { event: 'MESSAGE_CREATE', payload: { gateway_event_id: 'a' } }]);
     expect(server.acknowledged).toEqual(['a']);
   });
@@ -183,7 +183,7 @@ describe('Client events', () => {
     server.reply('GET /bots/@me/rooms', { rooms: [{ id: 'room-2', name: 'Second', ownerId: 'owner-1', createdAt: room.createdAt, permissions: '0' }] });
     server.reply('GET /rooms/room-2/lanes', { lanes: [] });
     server.reply('GET /rooms/room-2/roles', { roles: [] });
-    server.io.once('connection', (socket) => socket.emit('MESSAGE_CREATE', {}));
+    server.io.once('connection', (socket) => socket.emit('MESSAGE_CREATE', messageData('m1')));
     client.on(Events.ShardResume, () => void order.push(`resume ${client.rooms.cache.firstKey()}`));
     const disconnected = once(client, Events.ShardDisconnect);
     server.sockets[0]!.conn.close();
