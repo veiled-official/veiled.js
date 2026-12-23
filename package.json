@@ -25,9 +25,11 @@
   "scripts": {
     "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p examples",
     "test": "vitest run",
-    "smoke": "node test/smoke/import.mjs && node test/smoke/require.cjs"
+    "smoke": "node test/smoke/import.mjs && node test/smoke/require.cjs",
+    "docs": "npx -y -p typedoc@0.28.20 -p typescript@6.0.3 typedoc",
+    "soak": "node test/live/soak.mjs"
   },
   "dependencies": {
     "socket.io-client": "^4.8.4"

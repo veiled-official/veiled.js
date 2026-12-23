@@ -1,0 +1,14 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts"],
+  "tsconfig": "tsconfig.build.json",
+  "name": "veiled.js",
+  "out": "docs/api",
+  "projectDocuments": ["docs/migration.md"],
+  "excludeExternals": true,
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "categorizeByGroup": true,
+  "validation": { "notExported": false },
+  "treatWarningsAsErrors": true
+}

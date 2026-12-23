@@ -25,6 +25,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run smoke
+      - run: npm run docs
+        if: matrix.node == '24'
 
   bun:
     runs-on: ubuntu-latest

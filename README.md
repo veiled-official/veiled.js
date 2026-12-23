@@ -6,6 +6,12 @@ This is an early alpha. It supports rooms, lanes, roles, members, moderation, th
 
 Requires Node.js 22.12 or newer.
 
+```sh
+npm install @veiled-org/js
+```
+
+Do you have a discord.js bot? Read the [migration guide](https://github.com/veiled-official/veiled.js/blob/main/docs/migration.md).
+
 ```js
 import { Client, Events, GatewayIntentBits, SlashCommandBuilder } from '@veiled-org/js';
 
@@ -35,6 +41,24 @@ await client.login(process.env.VEILED_BOT_TOKEN);
 ```
 
 Without the `MessageContent` intent, `content`, `embeds` and `attachments` are empty in gateway messages.
+
+## Examples
+
+| File | What it shows |
+| --- | --- |
+| [commands.js](https://github.com/veiled-official/veiled.js/blob/main/examples/commands.js) | Slash commands, an embed and a message command |
+| [moderation.js](https://github.com/veiled-official/veiled.js/blob/main/examples/moderation.js) | `/timeout` and `/ban` with role checks and a confirm button |
+| [tickets.js](https://github.com/veiled-official/veiled.js/blob/main/examples/tickets.js) | A button, a form and private threads |
+
+To run one in this repository, put `VEILED_BOT_TOKEN=<YOUR_BOT_TOKEN>` in a `.env` file. Then run:
+
+```sh
+npm ci
+npm run build
+node --env-file=.env examples/commands.js
+```
+
+Each example replaces the global commands of its bot. Use a test bot.
 
 ## Messages
 
@@ -235,7 +259,7 @@ A message that is not in the cache arrives as a `PartialMessage`, with `partial`
 
 ## Replay
 
-After a reconnect, the gateway sends some missed events again. The client acknowledges each one after your listeners finish. If a listener fails, the client still acknowledges the event, then emits `error`. Your listeners do not receive that event again.
+After a reconnect, the gateway sends some missed events again. New messages are not among them: Veiled does not send a message again when the bot was offline. Use `lane.messages.fetch()` to find those. The client acknowledges each one after your listeners finish. If a listener fails, the client still acknowledges the event, then emits `error`. Your listeners do not receive that event again.
 
 The `error` listener also receives the event that failed. A bot can save it and process it later:
 
@@ -258,3 +282,13 @@ npm run smoke
 ```
 
 `npm run smoke` needs a build.
+
+`npm run docs` writes the API reference to `docs/api`. Open `docs/api/index.html` to read it.
+
+`npm run soak` is the 24-hour connection test. It needs a build, a bot token and a test lane. Every 5 minutes it sends, edits and deletes one message, and it checks that each event arrives once.
+
+```sh
+VEILED_TEST_LANE=<LANE_ID> node --env-file=.env test/live/soak.mjs
+```
+
+The bot needs permission to view the lane and send messages. The last line of the output has `"passed":true` when the test passed. A probe that a connection drop interrupts counts as `interruptedProbes`. The test fails when more than 5% of the probes are interrupted.

@@ -75,12 +75,13 @@ export {
   LaneSelectMenuInteraction,
   MentionableSelectMenuInteraction,
   MessageComponentInteraction,
+  type SourceMessage,
   RoleSelectMenuInteraction,
   StringSelectMenuInteraction,
   UserSelectMenuInteraction,
 } from './interactions/MessageComponentInteraction.js';
 export { ModalSubmitFields, ModalSubmitInteraction } from './interactions/ModalSubmitInteraction.js';
-export { RepliableInteraction } from './interactions/RepliableInteraction.js';
+export { RepliableInteraction, type AwaitModalSubmitOptions, type DeferReplyOptions } from './interactions/RepliableInteraction.js';
 export type { CommandAttachment } from './interactions/ResolvedData.js';
 export { ApplicationCommandManager } from './managers/ApplicationCommandManager.js';
 export { CacheManager } from './managers/CacheManager.js';
