@@ -165,14 +165,14 @@ describe('Client login', () => {
 });
 
 describe('Client events', () => {
-  it('sends a failed listener to the error event without an acknowledgement', async () => {
+  it('sends a failed listener to the error event and still acknowledges the replay', async () => {
     const client = createClient();
     client.on(Events.Raw, async () => { throw new Error('listener failed'); });
     await client.login(token);
     const failure = once(client, Events.Error);
     server.sockets[0]!.emit('MESSAGE_CREATE', { gateway_event_id: 'a', gateway_event_replayed: true });
     expect((await failure)[0]).toMatchObject({ message: 'listener failed' });
-    expect(server.acknowledged).toEqual([]);
+    expect(server.acknowledged).toEqual(['a']);
   });
 
   it('reloads the cache after a reconnect before it delivers events', async () => {

@@ -120,8 +120,45 @@ describe('gateway replay', () => {
     expect(socket.acknowledged).toEqual(['a']);
   });
 
-  it('leaves a failed replay unacknowledged until a retry succeeds', async () => {
-    const { gateway, handler, errors } = await connected();
+  it('acknowledges a failed replay, then reports the failure, so later replays continue', async () => {
+    const order: string[] = [];
+    const { handler } = await connected({ onEventError: (error) => void order.push((error as Error).message) });
+    handler.mockRejectedValueOnce(new Error('listener failed'));
+    socket.answerAck = async (id) => {
+      await settle();
+      order.push(`ack ${id}`);
+      return { success: true };
+    };
+    socket.receive('MESSAGE_CREATE', replayed('a'));
+    await vi.waitFor(() => expect(order).toEqual(['ack a', 'listener failed']));
+    socket.receive('MESSAGE_CREATE', replayed('a'));
+    socket.receive('MESSAGE_CREATE', replayed('b'));
+    await vi.waitFor(() => expect(order).toEqual(['ack a', 'listener failed', 'ack b']));
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports both failures when a listener and its acknowledgement fail', async () => {
+    const { handler, errors } = await connected();
+    handler.mockRejectedValueOnce(new Error('listener failed'));
+    socket.answerAck = async () => ({ success: false, error: 'cursor write failed' });
+    socket.receive('MESSAGE_CREATE', replayed('a'));
+    await settle();
+    expect(errors.mock.calls.map(([error]) => error.message)).toEqual(['cursor write failed', 'listener failed']);
+  });
+
+  it('does not run a failed live event again when it is replayed', async () => {
+    const { handler, errors } = await connected();
+    handler.mockRejectedValueOnce(new Error('listener failed'));
+    socket.receive('MESSAGE_CREATE', live('a'));
+    socket.receive('MESSAGE_CREATE', replayed('a'));
+    await settle();
+    expect(handler).toHaveBeenCalledOnce();
+    expect(errors).toHaveBeenCalledOnce();
+    expect(socket.acknowledged).toEqual(['a']);
+  });
+
+  it('lets a manual bot retry a failed replay before it acknowledges', async () => {
+    const { gateway, handler, errors } = await connected({ autoAcknowledgeReplay: false });
     handler.mockRejectedValueOnce(new Error('first')).mockRejectedValueOnce(new Error('second'));
     socket.receive('MESSAGE_CREATE', replayed('a'));
     await settle();
@@ -129,6 +166,7 @@ describe('gateway replay', () => {
     await expect(gateway.retryReplay('a')).rejects.toThrow('second');
     expect(socket.acknowledged).toEqual([]);
     await gateway.retryReplay('a');
+    await gateway.acknowledgeReplay('a');
     expect(socket.acknowledged).toEqual(['a']);
     await expect(gateway.retryReplay('a')).rejects.toMatchObject({ code: 'ReplayNotFound' });
   });

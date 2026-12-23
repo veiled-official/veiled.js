@@ -37,7 +37,9 @@ The client loads the cache at login and after each reconnect. Gateway events do 
 
 ## Replay
 
-After a reconnect, the gateway sends some missed events again. The client acknowledges each one after your listeners finish. If a listener fails, the client does not acknowledge the event, and the gateway sends no further missed events until you call `client.gateway.retryReplay(eventId)` or the client reconnects.
+After a reconnect, the gateway sends some missed events again. The client acknowledges each one after your listeners finish. If a listener fails, the client still acknowledges the event, then emits `error`. Your listeners do not receive that event again.
+
+To retry failed events, set `autoAcknowledgeReplay: false`. Then call `client.gateway.acknowledgeReplay(eventId)` for each replayed event, or `client.gateway.retryReplay(eventId)` to run your listeners again. The event ID is `payload.gateway_event_id`, and a replayed event has `payload.gateway_event_replayed` set to `true`. The gateway sends the next missed event only after you acknowledge the current one.
 
 ## Development
 

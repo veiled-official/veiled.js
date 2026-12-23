@@ -14,6 +14,8 @@ export type EventDispatcherOptions = {
   replayReceiptStore?: ReplayReceiptStore;
 };
 
+type Outcome = { settled: boolean; failure?: { error: unknown } };
+
 export class EventDispatcher {
   readonly #options: EventDispatcherOptions;
   readonly #receipts: ReplayReceipts;
@@ -59,30 +61,50 @@ export class EventDispatcher {
     if (this.#acknowledger.has(eventId)) return;
     const replayed = payload.gateway_event_replayed === true;
     if (replayed) this.#pendingReplays.set(eventId, event);
-    if (!(await this.#handleOnce(eventId, event))) return;
-    const shouldAcknowledge = replayed && this.#options.autoAcknowledgeReplay !== false;
-    if (shouldAcknowledge && this.#pendingReplays.has(eventId)) await this.acknowledgeReplay(eventId);
+    const { settled, failure } = await this.#handleOnce(eventId, event);
+    if (!settled) return;
+    const completion = this.#complete(eventId, replayed);
+    if (!failure) return completion;
+    await completion.catch((error: unknown) => this.#options.onError(error, event));
+    throw failure.error;
   }
 
-  async #handleOnce(eventId: string, event: GatewayEvent): Promise<boolean> {
+  async #handleOnce(eventId: string, event: GatewayEvent): Promise<Outcome> {
     const duplicate = this.#inFlight.get(eventId);
-    if (duplicate) return duplicate;
+    if (duplicate) return { settled: await duplicate };
     const run = this.#handle(eventId, event);
     this.#inFlight.set(eventId, run.then(() => true, () => false));
     try {
-      await run;
-      return true;
+      return await run;
     } finally {
       this.#inFlight.delete(eventId);
     }
   }
 
-  async #handle(eventId: string, event: GatewayEvent): Promise<void> {
-    if (!this.#handled.has(eventId)) {
-      const alreadyHandled = this.#receipts.enabled && (await this.#receipts.has(eventId));
-      if (!alreadyHandled) await this.#options.handle(event);
-      this.#handled.add(eventId);
+  async #handle(eventId: string, event: GatewayEvent): Promise<Outcome> {
+    if (this.#handled.has(eventId)) return { settled: true };
+    const alreadyHandled = this.#receipts.enabled && (await this.#receipts.has(eventId));
+    const outcome = alreadyHandled ? { settled: true } : await this.#runHandler(event);
+    this.#handled.add(eventId);
+    return outcome;
+  }
+
+  async #runHandler(event: GatewayEvent): Promise<Outcome> {
+    try {
+      await this.#options.handle(event);
+      return { settled: true };
+    } catch (error) {
+      if (!this.#acknowledgesAutomatically) throw error;
+      return { settled: true, failure: { error } };
     }
+  }
+
+  async #complete(eventId: string, replayed: boolean): Promise<void> {
     await this.#receipts.save(eventId);
+    if (replayed && this.#acknowledgesAutomatically && this.#pendingReplays.has(eventId)) await this.acknowledgeReplay(eventId);
+  }
+
+  get #acknowledgesAutomatically(): boolean {
+    return this.#options.autoAcknowledgeReplay !== false;
   }
 }
