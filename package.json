@@ -1,7 +1,6 @@
 {
   "name": "@veiled-org/js",
-  "version": "2.0.0-alpha.0",
-  "private": true,
+  "version": "2.0.0",
   "description": "Bot library for Veiled",
   "license": "MIT",
   "repository": {

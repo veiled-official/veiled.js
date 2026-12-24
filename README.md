@@ -2,7 +2,7 @@
 
 A bot library for Veiled that works like discord.js. It uses Veiled names: `Room`, `Lane` and `Member`.
 
-This is an early alpha. It supports rooms, lanes, roles, members, moderation, threads, invites, webhooks, scheduled events, direct messages, reactions, files, embeds, commands, interactions and collectors.
+It supports rooms, lanes, roles, members, moderation, threads, invites, webhooks, scheduled events, direct messages, reactions, files, embeds, commands, interactions and collectors.
 
 Requires Node.js 22.12 or newer.
 
