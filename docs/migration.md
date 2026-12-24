@@ -139,7 +139,7 @@ The README lists the other interaction limits.
 
 | Feature | What to do |
 | --- | --- |
-| Voice playback, `@discordjs/voice` | Veiled uses a different voice system. Remove this code |
+| Voice playback, `@discordjs/voice` | Veiled uses a different voice system. Remove this code. The [music bot example](../examples/music-bot/README.md) shows a voice client |
 | `ShardingManager`, `shards: 'auto'` | Start one process for each shard with `shard: [id, count]` |
 | Audit log, auto-moderation rules, `guild.edit()` | Veiled has no bot route for these |
 | Edits and deletions of direct messages from users | Veiled does not send these events to bots |

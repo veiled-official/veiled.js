@@ -1,0 +1,19 @@
+{
+  "name": "veiled-music-bot-example",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node bot.js",
+    "test": "node --test bot-voice/VoiceSession.test.js bot-voice/erelaCompat.test.js bot-voice/voiceWait.test.js && vitest run bot-voice/VeiledVoiceConnection.test.js bot-voice/iceServers.test.js bot-voice/musicCommands.test.js bot-voice/queuePaginator.test.js"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.4",
+    "werift": "0.25.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

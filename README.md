@@ -49,8 +49,10 @@ Without the `MessageContent` intent, `content`, `embeds` and `attachments` are e
 | [commands.js](https://github.com/veiled-official/veiled.js/blob/main/examples/commands.js) | Slash commands, an embed and a message command |
 | [moderation.js](https://github.com/veiled-official/veiled.js/blob/main/examples/moderation.js) | `/timeout` and `/ban` with role checks and a confirm button |
 | [tickets.js](https://github.com/veiled-official/veiled.js/blob/main/examples/tickets.js) | A button, a form and private threads |
+| [dual-platform](https://github.com/veiled-official/veiled.js/tree/main/examples/dual-platform) | One bot that runs on Discord and Veiled |
+| [music-bot](https://github.com/veiled-official/veiled.js/tree/main/examples/music-bot) | Voice and a music queue, with the API directly |
 
-To run one in this repository, put `VEILED_BOT_TOKEN=<YOUR_BOT_TOKEN>` in a `.env` file. Then run:
+The two folders have their own README. To run one of the single files in this repository, put `VEILED_BOT_TOKEN=<YOUR_BOT_TOKEN>` in a `.env` file. Then run:
 
 ```sh
 npm ci
