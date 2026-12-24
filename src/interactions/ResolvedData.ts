@@ -15,7 +15,8 @@ import { toUserData } from './interactionPayload.js';
 
 export class CommandAttachment extends Attachment {
   download(): Promise<BinaryResponse> {
-    return this.client.rest.getBytes(this.url);
+    const { pathname, search } = new URL(this.url);
+    return this.client.rest.getBytes(`${pathname}${search}`);
   }
 }
 

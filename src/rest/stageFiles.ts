@@ -4,6 +4,7 @@ import { blob } from 'node:stream/consumers';
 import { AttachmentBuilder, type AttachmentSource } from '../builders/AttachmentBuilder.js';
 import { readString } from '../util/payload.js';
 import { VeiledError } from '../util/VeiledError.js';
+import { withMediaType } from './mediaType.js';
 import type { FileInput } from './messageBody.js';
 import type { REST } from './REST.js';
 
@@ -28,7 +29,8 @@ function toBuilder(file: FileInput): AttachmentBuilder {
 
 export async function toUpload(file: FileInput): Promise<{ blob: Blob; name: string; description: string | null }> {
   const { attachment, name, description } = toBuilder(file);
-  return { blob: await toBlob(attachment), name: name ?? defaultName(attachment), description };
+  const fileName = name ?? defaultName(attachment);
+  return { blob: withMediaType(await toBlob(attachment), fileName), name: fileName, description };
 }
 
 async function toForm(file: FileInput): Promise<FormData> {

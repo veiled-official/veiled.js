@@ -14,7 +14,7 @@ export class Attachment extends Structure {
   constructor(client: Client, data: Payload) {
     super(client, data);
     this.name = readString(data, 'filename');
-    this.url = readString(data, 'url');
+    this.url = new URL(readString(data, 'url'), client.rest.apiUrl).href;
     this.size = optionalNumber(data, 'size') ?? 0;
     this.contentType = optionalString(data, 'mimeType');
     this.description = optionalString(data, 'description');

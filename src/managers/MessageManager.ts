@@ -53,8 +53,15 @@ export class MessageManager extends CacheManager<Message> {
     const { message, uploadFailures } = readSent(this, response);
     if (uploadFailures) return message;
     const cached = this.cache.get(message.id);
-    if (!cached) this.cache.set(message.id, message);
-    return cached ?? message;
+    if (!cached) {
+      this.cache.set(message.id, message);
+      return message;
+    }
+    if (cached.editedTimestamp === null) {
+      const { content, embeds, components, attachments } = message;
+      Object.assign(cached, { content, embeds, components, attachments });
+    }
+    return cached;
   }
 
   async edit(message: string, options: string | MessageEditOptions): Promise<Message> {

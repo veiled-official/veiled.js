@@ -180,6 +180,31 @@ describe('Message requests', () => {
     expect(lastRequest().body).toEqual({ embeds: [{ title: 'Hi', color: 0x00ff00 }], stagedUploadIds: ['up-1', 'up-2', 'up-3'] });
   });
 
+  it('sends the media type of each file', async () => {
+    server.routes.set('POST /uploads/staged', () => ({ status: 201, body: { id: 'up-1' } }));
+    const bytes = Buffer.from('x');
+    const files = [
+      { attachment: bytes, name: 'A.PNG' },
+      { attachment: new Blob([bytes], { type: 'audio/webm' }), name: 'voice.webm' },
+      { attachment: bytes, name: 'data.unknown' },
+    ];
+    for (const file of files) await lane.send({ files: [file] });
+    const types = server.requests.filter(({ path }) => path === '/uploads/staged').map(({ body }) => /content-type: (\S+)/i.exec(String(body))?.[1]);
+    expect(types).toEqual(['image/png', 'audio/webm', 'application/octet-stream']);
+  });
+
+  it('returns the full sent message when the event without content arrives first', async () => {
+    const { content: _content, embeds: _embeds, attachments: _attachments, ...redacted } = messageData('sent');
+    const created = new Promise<Message>((resolve) => client.once(Events.MessageCreate, resolve));
+    receive('MESSAGE_CREATE', redacted);
+    const received = await created;
+    const attachment = { id: 'a1', filename: 'a.png', url: '/a.png', size: 1, mimeType: 'image/png' };
+    server.reply(SEND, { message: messageData('sent', { content: 'full', attachments: [attachment] }) });
+    const sent = await lane.send('full');
+    expect(sent).toBe(received);
+    expect([sent.content, sent.attachments.first()?.url]).toEqual(['full', new URL('/a.png', client.rest.apiUrl).href]);
+  });
+
   it('shows the files that Veiled could not attach', async () => {
     server.reply(SEND, { message: messageData('sent'), uploadFailures: ['a.png is too large'] });
     expect((await lane.send('x')).uploadFailures).toEqual(['a.png is too large']);
