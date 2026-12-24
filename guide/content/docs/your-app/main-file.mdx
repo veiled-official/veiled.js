@@ -1,0 +1,56 @@
+---
+title: The main file
+description: Connect your bot to Veiled.
+---
+
+Create `index.js` with this code:
+
+```js title="index.js"
+import { Client, Events, GatewayIntentBits } from '@veiled-org/js';
+
+const client = new Client({
+  intents: [GatewayIntentBits.Rooms, GatewayIntentBits.Interactions],
+});
+
+client.once(Events.ClientReady, (ready) => {
+  console.log(`Logged in as ${ready.user.username} in ${ready.rooms.cache.size} rooms`);
+});
+
+client.on(Events.ShardError, (error) => console.warn(error.message));
+client.on(Events.Error, (error, { event }) => console.error(event, error));
+process.once('SIGINT', () => client.destroy());
+
+await client.login(process.env.VEILED_BOT_TOKEN ?? '');
+```
+
+Start it:
+
+```sh
+node --env-file=.env index.js
+```
+
+After a moment, the terminal shows the name of your bot and the bot is online.
+
+## What the code does
+
+- `intents` tells Veiled which events the bot wants. `Rooms` fills the cache with rooms and lanes. `Interactions` delivers commands and buttons.
+- `ClientReady` fires once, when the bot is connected and its cache is loaded.
+- `ShardError` reports problems with the connection. The client connects again by itself.
+- `Error` reports an error in one of your event listeners.
+- `client.destroy()` closes the connection when you press Ctrl+C.
+
+<Callout type="warn" title="Always listen for the error event">
+  Without an `Error` listener, one failed listener stops the whole process.
+</Callout>
+
+## Rooms, lanes and members
+
+The bot needs `Rooms` for almost everything. After login, you find the rooms in `client.rooms.cache` and the lanes in `client.lanes.cache`:
+
+```js
+for (const room of client.rooms.cache.values()) {
+  console.log(room.name, room.lanes.cache.size);
+}
+```
+
+Members are not loaded at login. [Cache and partials](/popular-topics/cache) explains how to get them.

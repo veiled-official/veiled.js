@@ -1,0 +1,50 @@
+---
+title: Creating a bot
+description: Create an application on Veiled and copy its bot token.
+---
+
+A bot belongs to an application. You create the application in Veiled, and it gives you a token.
+
+## Creating the application
+
+<Steps>
+<Step>
+
+Open **Applications** in Veiled.
+
+</Step>
+<Step>
+
+Select **New Application** and choose a name.
+
+</Step>
+<Step>
+
+Copy the bot token. Veiled shows it only once.
+
+</Step>
+</Steps>
+
+## Keeping the token safe
+
+The token is the password of your bot. Anyone who has it controls the bot.
+
+- Do not put the token in your code. Use an environment variable, as [Project setup](/your-app/project-setup) shows.
+- Do not commit the file that contains it.
+- Do not show it in a screenshot or a log.
+
+<Callout type="warn" title="Did your token leak?">
+  Reset the token on the page of your application immediately. The old token then stops working.
+</Callout>
+
+## Asking for privileged intents
+
+Some data needs approval from the Veiled staff. The bot connects without it only if your code does not ask for it.
+
+| Intent | What it gives you |
+| --- | --- |
+| `MessageContent` | The text, embeds, files and components of messages |
+| `Members` | Events for members who join, leave or change |
+| `Presence` | The online status and activity of members |
+
+Request them on the **Gateway** settings page of your application. Slash commands do not need any of them, so you can continue without approval. [Gateway intents](/popular-topics/intents) explains the rest.

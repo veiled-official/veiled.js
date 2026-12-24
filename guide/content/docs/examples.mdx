@@ -1,0 +1,41 @@
+---
+title: Example bots
+description: Complete bots that you can run and change.
+---
+
+Each example is complete. Read the code, run it with a test bot, and take what you need.
+
+| Example | What it shows |
+| --- | --- |
+| [commands.js](https://github.com/veiled-official/veiled.js/blob/main/examples/commands.js) | Slash commands, an embed and a message command |
+| [moderation.js](https://github.com/veiled-official/veiled.js/blob/main/examples/moderation.js) | `/timeout` and `/ban` with role checks and a confirm button |
+| [tickets.js](https://github.com/veiled-official/veiled.js/blob/main/examples/tickets.js) | A button, a form and private threads |
+| [dual-platform](https://github.com/veiled-official/veiled.js/tree/main/examples/dual-platform) | One bot that runs on Discord and Veiled |
+| [music-bot](https://github.com/veiled-official/veiled.js/tree/main/examples/music-bot) | Voice and a music queue, with the API directly |
+
+## Running an example
+
+```sh
+git clone https://github.com/veiled-official/veiled.js.git
+cd veiled.js
+npm ci
+npm run build
+```
+
+Put your token in a file with the name `.env`:
+
+```sh title=".env"
+VEILED_BOT_TOKEN=<YOUR_BOT_TOKEN>
+```
+
+Then start one of the files:
+
+```sh
+node --env-file=.env examples/commands.js
+```
+
+The two folders have their own instructions.
+
+<Callout type="warn">
+  Each example replaces the global commands of its bot. Use a test bot, not a bot that people already use.
+</Callout>

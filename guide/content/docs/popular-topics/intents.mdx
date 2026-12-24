@@ -1,0 +1,47 @@
+---
+title: Gateway intents
+description: Choose which events Veiled sends to your bot.
+---
+
+An intent is a group of events. Veiled sends only the groups that you ask for.
+
+```js
+import { Client, GatewayIntentBits } from '@veiled-org/js';
+
+const client = new Client({
+  intents: [GatewayIntentBits.Rooms, GatewayIntentBits.Messages, GatewayIntentBits.MessageContent, GatewayIntentBits.Interactions],
+});
+```
+
+Ask only for what you use. Your bot then has less work.
+
+## All intents
+
+| Intent | Events | Approval |
+| --- | --- | --- |
+| `Rooms` | Rooms and lanes. Almost every bot needs it | |
+| `Roles` | Roles | |
+| `Interactions` | Commands, buttons, menus and modals | |
+| `Messages` | Messages in rooms | |
+| `MessageContent` | No events. It adds the content to messages | Yes |
+| `Reactions` | Reactions in rooms | |
+| `Threads` | Threads and their members | |
+| `Members` | Members who join, leave or change | Yes |
+| `Moderation` | Bans | |
+| `Invites` | Invites | |
+| `Webhooks` | Webhooks | |
+| `ScheduledEvents` | Scheduled events | |
+| `DmMessages` | Direct messages | |
+| `DmReactions` | Reactions in direct messages | |
+| `Presence` | Status and activities, through the `raw` event | Yes |
+| `VoiceStates`, `Polls`, `DmPolls`, `DmTyping` | Only through the `raw` event | |
+
+## Privileged intents
+
+`MessageContent`, `Members` and `Presence` need approval from the Veiled staff. Request it on the **Gateway** settings page of your application. Without approval, the gateway rejects the intent.
+
+Without `MessageContent`, `content`, `embeds` and `attachments` are empty in gateway messages. Slash commands work without it.
+
+<Callout>
+  Do not copy numbers from a Discord bot. The names are similar, but the bits are different.
+</Callout>

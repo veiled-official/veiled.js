@@ -1,0 +1,57 @@
+---
+title: Replying to commands
+description: Send, delay, edit and hide the answer to a command.
+---
+
+## Replying
+
+```js
+await interaction.reply('Pong!');
+```
+
+`reply()` takes a string, or the same options as a message: `content`, `embeds`, `components`, `files` and `allowedMentions`.
+
+## Private replies
+
+Set `ephemeral: true` to show the reply only to the person who used the command:
+
+```js
+await interaction.reply({ content: 'Your settings are saved.', ephemeral: true });
+```
+
+<Chat label="A private reply">
+  <Message replyTo="Mara" replyText="used /settings" ephemeral>Your settings are saved.</Message>
+</Chat>
+
+`flags: MessageFlags.Ephemeral` does the same.
+
+## Taking more time
+
+You have 3 minutes to answer a command. If your work can take longer, or if you want to show that the bot is busy, call `deferReply()` first:
+
+```js
+await interaction.deferReply();
+const report = await buildReport();
+await interaction.editReply(report);
+```
+
+For a private answer, set it in `deferReply({ ephemeral: true })`. You cannot change it later.
+
+## Editing, deleting and following up
+
+```js
+await interaction.reply('Working on it');
+await interaction.editReply('Almost done');
+await interaction.followUp({ content: 'This is a second message', ephemeral: true });
+await interaction.deleteReply();
+```
+
+## Reading your own reply
+
+`reply()`, `editReply()` and `followUp()` return an `InteractionReply`. It has an `id`, but not the content. Use `fetch()` to load the message:
+
+```js
+const reply = await interaction.reply('Pong!');
+const message = await reply.fetch();
+console.log(message.content);
+```

@@ -1,0 +1,50 @@
+---
+title: Project setup
+description: Create the folder, install veiled.js and store the token.
+---
+
+## Creating the project
+
+Make a new folder and open a terminal in it. Then create a `package.json` file:
+
+```sh
+npm init -y
+npm pkg set type=module
+```
+
+The second command turns on ES modules, so that you can use `import` and top-level `await`. This guide uses both.
+
+## Installing veiled.js
+
+```package-install
+@veiled-org/js
+```
+
+## Storing the token
+
+Create a file with the name `.env` in the same folder:
+
+```sh title=".env"
+VEILED_BOT_TOKEN=<YOUR_BOT_TOKEN>
+```
+
+Node.js can read this file without another package. You start the bot like this:
+
+```sh
+node --env-file=.env index.js
+```
+
+Your code then finds the token in `process.env.VEILED_BOT_TOKEN`.
+
+## Ignoring files in Git
+
+If you use Git, create a `.gitignore` file before your first commit:
+
+```sh title=".gitignore"
+node_modules
+.env
+```
+
+<Callout type="warn">
+  Git keeps old versions of a file. If you committed `.env` once, reset the token. Removing the file is not sufficient.
+</Callout>

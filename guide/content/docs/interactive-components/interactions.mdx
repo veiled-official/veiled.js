@@ -1,0 +1,72 @@
+---
+title: Component interactions
+description: Answer clicks and choices.
+---
+
+When somebody uses a button or a menu, your bot receives an interaction. Veiled shows loading dots on the button until you answer.
+
+<Chat label="A button that waits for the bot">
+  <Message>
+    <p>Do you want to join?</p>
+    <Row>
+      <Button variant="success" loading>Yes</Button>
+      <Button variant="danger" disabled>No</Button>
+    </Row>
+  </Message>
+</Chat>
+
+## Waiting for one click
+
+`awaitMessageComponent()` is the simplest way. It waits for one click on the reply that you sent.
+
+```js
+const row = new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId('confirm').setLabel('Confirm').setStyle(ButtonStyle.Danger),
+);
+const reply = await interaction.reply({ content: 'Are you sure?', components: [row], ephemeral: true });
+
+try {
+  const button = await reply.awaitMessageComponent({ time: 30_000 });
+  await button.update({ content: 'Done', components: [] });
+} catch {
+  await interaction.editReply({ content: 'You did not answer in time.', components: [] });
+}
+```
+
+On a public message, everybody can click. Add a filter for the person who used the command:
+
+```js
+const button = await reply.awaitMessageComponent({
+  filter: (click) => click.user.id === interaction.user.id,
+  time: 30_000,
+});
+```
+
+## Buttons that always work
+
+A collector stops when your bot restarts. For a panel that must work for months, listen for the event and look at the custom ID:
+
+```js
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isButton()) return;
+  if (interaction.customId === 'ticket:open') await interaction.reply({ content: 'Opening a ticket', ephemeral: true });
+});
+```
+
+You can store a short value in the custom ID, such as `ticket:close:<THREAD_ID>`. Read it with `customId.split(':')`.
+
+## Ways to answer
+
+| Method | What happens |
+| --- | --- |
+| `update()` | Changes the message that has the component |
+| `reply()` | Sends a new message |
+| `deferUpdate()` | Accepts the click and changes nothing |
+| `deferReply()` | Accepts the click. You send the answer later |
+| `showModal()` | Opens a [form](/other-interactions/modals) |
+
+## Limits
+
+- After `deferUpdate()` on a public message, the first `followUp()` must be public. Veiled refuses a private one.
+- After you update a private command reply, Veiled refuses `followUp()` on that interaction.
+- In a direct message, `interaction.inRoom()` is `false` and `interaction.dm` is the conversation. `showModal()` throws there, and each `followUp()` must be private.

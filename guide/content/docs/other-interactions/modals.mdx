@@ -1,0 +1,61 @@
+---
+title: Modals
+description: Ask for longer answers with a form.
+---
+
+A modal is a form that opens over the chat. Use it when you need text that does not fit in a command option.
+
+<Chat label="A form in Veiled">
+  <Form title="Open a ticket" fields={[{ label: 'Subject', placeholder: 'A few words' }, { label: 'What is the problem?', hint: 'Tell us what you tried.', long: true }]} />
+</Chat>
+
+## Building a modal
+
+```js
+const subject = new TextInputBuilder().setCustomId('subject').setStyle(TextInputStyle.Short).setPlaceholder('A few words');
+const problem = new TextInputBuilder().setCustomId('problem').setStyle(TextInputStyle.Paragraph).setMaxLength(1000);
+
+const form = new ModalBuilder()
+  .setCustomId('ticket')
+  .setTitle('Open a ticket')
+  .addLabelComponents(
+    new LabelBuilder().setLabel('Subject').setTextInputComponent(subject),
+    new LabelBuilder().setLabel('What is the problem?').setDescription('Tell us what you tried.').setTextInputComponent(problem),
+  );
+```
+
+A label can also hold a string select menu, with `setStringSelectMenuComponent()`.
+
+## Opening it
+
+Show the modal as the first answer to a command or a button:
+
+```js
+await interaction.showModal(form);
+```
+
+You cannot call `deferReply()` before `showModal()`.
+
+## Reading the answers
+
+```js
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isModalSubmit() || interaction.customId !== 'ticket') return;
+  const subject = interaction.fields.getTextInputValue('subject');
+  await interaction.reply({ content: `We received your ticket: ${subject}`, ephemeral: true });
+});
+```
+
+You can also wait for the answer in the same function:
+
+```js
+await interaction.showModal(form);
+const submitted = await interaction.awaitModalSubmit({ time: 5 * 60_000 });
+await submitted.reply({ content: 'Thank you!', ephemeral: true });
+```
+
+`awaitModalSubmit()` rejects with `CollectorEnded` when no answer arrives in time. Veiled does not tell your bot that a person closed the form.
+
+<Callout type="warn">
+  Modals do not work in direct messages. Ask with a message and wait for the answer, as [Direct messages](/popular-topics/direct-messages) shows.
+</Callout>

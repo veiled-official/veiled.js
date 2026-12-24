@@ -1,0 +1,20 @@
+{
+  "title": "veiled.js",
+  "pages": [
+    "[MessageCircleQuestionMark][FAQ](/popular-topics/faq)",
+    "[ArrowDownToLine][Coming from discord.js](/migrating-from-discord-js)",
+    "external:[LibraryBig][API reference](https://veiled-official.github.io/veiled.js/api-reference/index.html)",
+    "[Info][Introduction](/)",
+    "---Setup---",
+    "setup",
+    "---Your App---",
+    "your-app",
+    "slash-commands",
+    "other-interactions",
+    "interactive-components",
+    "popular-topics/display-components",
+    "---More To Know---",
+    "popular-topics",
+    "examples"
+  ]
+}

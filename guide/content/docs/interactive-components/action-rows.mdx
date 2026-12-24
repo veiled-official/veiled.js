@@ -1,0 +1,45 @@
+---
+title: Action rows
+description: Put buttons and select menus under a message.
+---
+
+Buttons and select menus live in action rows. A row holds some buttons, or one select menu.
+
+```js
+const row = new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId('yes').setLabel('Yes').setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId('no').setLabel('No').setStyle(ButtonStyle.Danger),
+);
+
+await interaction.reply({ content: 'Do you want to join?', components: [row] });
+```
+
+<Chat label="A message with one action row">
+  <Message replyTo="Mara" replyText="used /join">
+    <p>Do you want to join?</p>
+    <Row>
+      <Button variant="success">Yes</Button>
+      <Button variant="danger">No</Button>
+    </Row>
+  </Message>
+</Chat>
+
+`components` takes a list, so a message can have more than one row.
+
+## Sending rows without a command
+
+Every message can have components, also when no command started it:
+
+```js
+await lane.send({ content: 'Choose your team', components: [row] });
+```
+
+To remove the components, edit the message with an empty list:
+
+```js
+await message.edit({ content: 'The vote is closed', components: [] });
+```
+
+## Next steps
+
+Continue with [Buttons](/interactive-components/buttons) and [Select menus](/interactive-components/select-menus). If you need more control over the layout, read [Display components](/popular-topics/display-components).

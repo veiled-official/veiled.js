@@ -1,0 +1,50 @@
+---
+title: Direct messages
+description: Talk to one person.
+---
+
+Direct messages need the `DmMessages` intent.
+
+## Sending
+
+```js
+await member.send('Hello');
+```
+
+You can also open the conversation first:
+
+```js
+const dm = await client.dms.create(userId);
+await dm.send('Hello');
+```
+
+A person can refuse messages from your bot, so handle the error:
+
+```js
+await member.send('Hello').catch(() => interaction.followUp({ content: 'I cannot send you a message.', ephemeral: true }));
+```
+
+## Asking a question
+
+Modals do not work here. Send a message and wait for the answer:
+
+```js
+await dm.send('What is your name?');
+const answers = await dm.awaitMessages({ filter: (answer) => !answer.author.bot, max: 1, time: 60_000 });
+await dm.send(`Nice to meet you, ${answers.first()?.content ?? 'stranger'}`);
+```
+
+## Receiving
+
+In a direct message, `message.room` and `message.lane` are `null`. The conversation is in `message.dm`:
+
+```js
+client.on(Events.MessageCreate, async (message) => {
+  if (!message.dm || message.author.bot) return;
+  await message.reply('Use my commands in a room.');
+});
+```
+
+<Callout>
+  Veiled does not tell bots when a person edits or deletes a direct message.
+</Callout>

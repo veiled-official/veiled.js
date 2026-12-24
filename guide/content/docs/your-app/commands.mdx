@@ -1,0 +1,84 @@
+---
+title: Command handling
+description: Give each command its own file.
+---
+
+Your bot will soon have more than one command. Put each command in its own file, so that the main file stays small.
+
+## A command file
+
+A command has two parts: the data that Veiled shows to people, and the function that runs.
+
+```js title="commands/ping.js"
+import { SlashCommandBuilder } from '@veiled-org/js';
+
+export const data = new SlashCommandBuilder().setName('ping').setDescription('Replies with Pong');
+
+export async function execute(interaction) {
+  await interaction.reply('Pong!');
+}
+```
+
+```js title="commands/room.js"
+import { SlashCommandBuilder } from '@veiled-org/js';
+
+export const data = new SlashCommandBuilder().setName('room').setDescription('Shows facts about this room');
+
+export async function execute(interaction) {
+  const { room } = interaction;
+  await interaction.reply(`${room.name} has ${room.lanes.cache.size} lanes and ${room.roles.cache.size} roles.`);
+}
+```
+
+## Collecting the commands
+
+List the commands in one place. The key of each entry is the name of the command.
+
+```js title="commands/index.js"
+import * as ping from './ping.js';
+import * as room from './room.js';
+
+export const commands = new Map([ping, room].map((command) => [command.data.toJSON().name, command]));
+```
+
+## Running the right command
+
+Every command arrives as an `InteractionCreate` event. Find the command by its name and run it:
+
+```js title="index.js"
+import { Client, Events, GatewayIntentBits } from '@veiled-org/js';
+import { commands } from './commands/index.js';
+
+const client = new Client({
+  intents: [GatewayIntentBits.Rooms, GatewayIntentBits.Roles, GatewayIntentBits.Interactions],
+});
+
+client.once(Events.ClientReady, async (ready) => {
+  await ready.application.commands.set([...commands.values()].map((command) => command.data));
+  console.log(`Logged in as ${ready.user.username}`);
+});
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isChatInputCommand()) return;
+  await commands.get(interaction.commandName)?.execute(interaction);
+});
+
+client.on(Events.ShardError, (error) => console.warn(error.message));
+client.on(Events.Error, (error, { event }) => console.error(event, error));
+
+await client.login(process.env.VEILED_BOT_TOKEN ?? '');
+```
+
+Start the bot and use both commands in your room:
+
+<Chat label="The bot answers two commands">
+  <Message replyTo="Mara" replyText="used /ping">Pong!</Message>
+  <Message replyTo="Mara" replyText="used /room" time="14:33">Reading Club has 6 lanes and 4 roles.</Message>
+</Chat>
+
+## Adding a command
+
+1. Create a file in `commands`.
+2. Export `data` and `execute`.
+3. Add the file to `commands/index.js`.
+4. Start the bot again.

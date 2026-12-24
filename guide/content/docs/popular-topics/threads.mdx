@@ -1,0 +1,61 @@
+---
+title: Threads
+description: Start, find and archive threads.
+---
+
+A thread keeps one subject apart from the rest of the lane. Thread events need the `Threads` intent.
+
+## Starting a thread
+
+A thread starts from a message:
+
+```js
+const thread = await message.startThread({ name: 'Help with the installation' });
+await thread.send('Tell me what you see.');
+```
+
+Set `private: true` for a private thread, and add the people who can see it:
+
+```js
+const starter = await lane.send('A new ticket');
+const ticket = await lane.threads.create({ name: 'Ticket 12', startMessage: starter, private: true });
+await ticket.members.add(userId);
+```
+
+## Forum lanes
+
+In a forum lane, each post is a thread. A new post needs a `message` instead of a start message:
+
+```js
+const post = await forum.threads.create({ name: 'Ideas for June', message: 'Write yours below' });
+```
+
+The tags of the forum are in `forum.tags`.
+
+## Finding threads
+
+```js
+const { threads } = await lane.threads.fetchActive();
+const archived = await lane.threads.fetchArchived({ limit: 20 });
+```
+
+## Messages in a thread
+
+```js
+const messages = await thread.messages.fetch({ limit: 50 });
+```
+
+The history of a thread starts with the oldest message. Load more with `after`.
+
+In `MessageCreate`, `message.lane` is the parent lane and `message.thread` is the thread.
+
+## Closing a thread
+
+```js
+await thread.setLocked();
+await thread.setArchived();
+```
+
+<Callout type="error" title="Do not delete a thread to close it">
+  `thread.delete()` also deletes the first message and all replies. Archive the thread instead.
+</Callout>

@@ -1,0 +1,72 @@
+---
+title: Display components
+description: Build a message from containers, sections, text and images.
+---
+
+Display components give you control over the layout of a message. You place text, images, buttons and lines in the order that you want.
+
+<Chat label="A message built from display components">
+  <Message>
+    <Embed color="#6366f1" title="Game night">
+      <p>Friday at 20:00. We play three short games.</p>
+      <Row>
+        <Button>Join</Button>
+        <Button variant="secondary">Maybe</Button>
+      </Row>
+    </Embed>
+  </Message>
+</Chat>
+
+## Building the message
+
+```js
+const row = new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId('join').setLabel('Join').setStyle(ButtonStyle.Primary),
+  new ButtonBuilder().setCustomId('maybe').setLabel('Maybe').setStyle(ButtonStyle.Secondary),
+);
+
+const container = new ContainerBuilder()
+  .setAccentColor('#6366f1')
+  .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Game night\nFriday at 20:00. We play three short games.'))
+  .addActionRowComponents(row);
+
+await lane.send({ components: [container] });
+```
+
+<Callout type="warn">
+  You cannot combine display components with `content` or `embeds` in the same message. Put your text in a `TextDisplayBuilder`.
+</Callout>
+
+## The components
+
+| Builder | What it shows |
+| --- | --- |
+| `ContainerBuilder` | A box with a colored edge. It holds the other components |
+| `TextDisplayBuilder` | Text with Markdown |
+| `SectionBuilder` | Text with a button or a small image next to it |
+| `ThumbnailBuilder` | The small image of a section |
+| `MediaGalleryBuilder` | One or more large images |
+| `FileBuilder` | A file |
+| `SeparatorBuilder` | A line or some space |
+
+## Sections
+
+A section puts text next to an image or a button:
+
+```js
+const section = new SectionBuilder()
+  .addTextDisplayComponents(new TextDisplayBuilder().setContent('**Mara**\nJoined in March'))
+  .setThumbnailAccessory(new ThumbnailBuilder().setURL('https://example.com/mara.png').setDescription('Portrait of Mara'));
+```
+
+## Images and files
+
+Attach the file in the same message and refer to it with `attachment://`:
+
+```js
+const gallery = new MediaGalleryBuilder().addItems(
+  new MediaGalleryItemBuilder().setURL('attachment://chart.png').setDescription('Sales in May'),
+);
+
+await lane.send({ components: [gallery], files: [new AttachmentBuilder('./chart.png')] });
+```

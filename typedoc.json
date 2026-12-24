@@ -4,7 +4,6 @@
   "tsconfig": "tsconfig.build.json",
   "name": "veiled.js",
   "out": "docs/api",
-  "projectDocuments": ["docs/migration.md"],
   "excludeExternals": true,
   "excludePrivate": true,
   "excludeProtected": true,

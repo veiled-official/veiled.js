@@ -1,0 +1,44 @@
+---
+title: Introduction
+description: What you can build with veiled.js, and what you need to know first.
+---
+
+<RepositoryCard />
+
+This guide shows you how to make a bot for Veiled with veiled.js. If you know discord.js, most of the code will look familiar.
+
+You will learn how to:
+
+- Get a bot [up and running](/setup/creating-a-bot) from an empty folder
+- [Create, split up and extend](/your-app/commands) your commands
+- Answer people with [buttons](/interactive-components/buttons), [select menus](/interactive-components/select-menus) and [forms](/other-interactions/modals)
+- Use [embeds](/popular-topics/embeds), [reactions](/popular-topics/reactions), [threads](/popular-topics/threads) and [webhooks](/popular-topics/webhooks)
+- [Moderate a room](/popular-topics/moderation) safely
+
+Here is what the bot from the first chapters does:
+
+<Chat label="The bot answers the ping command">
+  <Message replyTo="Mara" replyText="used /ping">Pong!</Message>
+</Chat>
+
+## Before you begin
+
+You need a basic knowledge of JavaScript. You can make a small bot without it, but you will get stuck on problems that have nothing to do with bots.
+
+These free resources help you start:
+
+- [JavaScript.info, a modern tutorial](https://javascript.info/)
+- [Eloquent JavaScript, a free online book](https://eloquentjavascript.net/)
+- [The MDN JavaScript guide](https://developer.mozilla.org/docs/Web/JavaScript/Guide)
+
+## Words that Veiled uses
+
+| Word | Meaning | Name in discord.js |
+| --- | --- | --- |
+| Room | A community with its own members, roles and lanes | Guild |
+| Lane | One place to talk inside a room | Channel |
+| Member | A user inside one room | GuildMember |
+
+<Callout>
+  Do you already have a discord.js bot? Go to [Coming from discord.js](/migrating-from-discord-js) for the full list of changed names.
+</Callout>

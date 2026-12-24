@@ -1,0 +1,28 @@
+---
+title: Scheduled events
+description: Plan events for a room.
+---
+
+```js
+const event = await room.scheduledEvents.create({
+  name: 'Game night',
+  scheduledStartTime: new Date(Date.now() + 86_400_000),
+  entityType: ScheduledEventEntityType.External,
+  entityMetadata: { location: 'Town hall' },
+  lane,
+});
+```
+
+Every scheduled event needs a `lane`, also when it happens somewhere else.
+
+## Listening for answers
+
+This needs the `ScheduledEvents` intent.
+
+```js
+client.on(Events.RoomScheduledEventUserAdd, (event, user) => {
+  console.log(`${user.id} wants to come to ${event.name}`);
+});
+```
+
+`RoomScheduledEventUserRemove` fires when somebody withdraws the answer.

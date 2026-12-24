@@ -1,0 +1,9 @@
+{
+  "title": "Creating Your App",
+  "pages": [
+    "project-setup",
+    "main-file",
+    "commands",
+    "events"
+  ]
+}

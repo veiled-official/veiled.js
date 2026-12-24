@@ -1,0 +1,96 @@
+---
+title: Command options
+description: Ask for text, numbers, users, lanes and more.
+---
+
+Options are the values that a person gives to a command.
+
+```js
+const warn = new SlashCommandBuilder()
+  .setName('warn')
+  .setDescription('Warn a member')
+  .addUserOption((option) => option.setName('who').setDescription('The member').setRequired())
+  .addStringOption((option) => option.setName('why').setDescription('The reason').setMaxLength(200));
+```
+
+## Option types
+
+| Method | Read it with |
+| --- | --- |
+| `addStringOption` | `options.getString()` |
+| `addIntegerOption` | `options.getInteger()` |
+| `addNumberOption` | `options.getNumber()` |
+| `addBooleanOption` | `options.getBoolean()` |
+| `addUserOption` | `options.getUser()` and `options.getMember()` |
+| `addLaneOption` | `options.getLane()` |
+| `addRoleOption` | `options.getRole()` |
+| `addMentionableOption` | `options.getMentionable()` |
+| `addAttachmentOption` | `options.getAttachment()` |
+
+## Reading the values
+
+```js
+const user = interaction.options.getUser('who', true);
+const reason = interaction.options.getString('why') ?? 'No reason';
+
+await interaction.reply(`Warned ${user.username}: ${reason}`);
+```
+
+An option that the person left empty is `null`. With `true` as the second argument, the method throws instead, so use it for required options.
+
+`getMember()` returns `null` when the user is not in the room.
+
+## Choices and limits
+
+Offer a fixed list with `addChoices()`. Set limits with `setMinValue()`, `setMaxValue()`, `setMinLength()` and `setMaxLength()`.
+
+```js
+const remind = new SlashCommandBuilder()
+  .setName('remind')
+  .setDescription('Sets a reminder')
+  .addIntegerOption((option) => option.setName('amount').setDescription('How many').setMinValue(1).setMaxValue(60).setRequired())
+  .addStringOption((option) =>
+    option
+      .setName('unit')
+      .setDescription('Minutes or hours')
+      .addChoices({ name: 'Minutes', value: 'minutes' }, { name: 'Hours', value: 'hours' })
+      .setRequired(),
+  );
+```
+
+## Subcommands
+
+Use subcommands for commands that belong together:
+
+```js
+const tag = new SlashCommandBuilder()
+  .setName('tag')
+  .setDescription('Saved answers')
+  .addSubcommand((sub) => sub.setName('list').setDescription('Lists all tags'))
+  .addSubcommand((sub) =>
+    sub
+      .setName('show')
+      .setDescription('Shows one tag')
+      .addStringOption((option) => option.setName('name').setDescription('The tag').setRequired()),
+  );
+```
+
+Read the chosen one with `interaction.options.getSubcommand()`:
+
+```js
+if (interaction.options.getSubcommand() === 'show') {
+  await interaction.reply(`You asked for ${interaction.options.getString('name', true)}`);
+}
+```
+
+## Files
+
+```js
+const file = interaction.options.getAttachment('file', true);
+const bytes = await file.download();
+await interaction.deferReply();
+```
+
+<Callout type="warn">
+  Call `download()` before `deferReply()`. Veiled refuses the download after it.
+</Callout>

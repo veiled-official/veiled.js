@@ -1,0 +1,39 @@
+---
+title: Lanes and invites
+description: Create, change and order lanes, and make invites.
+---
+
+## Creating a lane
+
+```js
+const news = await room.lanes.create({ name: 'news', topic: 'Updates' });
+```
+
+Without a type, Veiled creates a text lane. The other types are in `LaneType`.
+
+## Changing a lane
+
+```js
+await lane.setName('announcements');
+await lane.setTopic('News about the club');
+await lane.setRateLimitPerUser(10);
+await lane.setPosition(0);
+```
+
+`setPosition()` sends the order of all lanes, so the bot must see every lane of the room.
+
+## Finding a lane
+
+```js
+const rules = room.lanes.cache.find((entry) => entry.type === LaneType.Text && entry.name === 'rules');
+if (rules) await rules.send('Please read this first.');
+```
+
+## Invites
+
+```js
+const invite = await lane.createInvite({ maxAge: 3600, maxUses: 5 });
+console.log(invite.code);
+```
+
+`maxAge` is in seconds. This invite stops after one hour or five uses.

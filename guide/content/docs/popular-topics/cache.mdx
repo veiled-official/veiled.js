@@ -1,0 +1,55 @@
+---
+title: Cache and partials
+description: Know what the client remembers and when to fetch.
+---
+
+The client keeps rooms, lanes, roles and recent messages in memory. You read them from a `cache`, without a request to Veiled.
+
+## Cache or fetch
+
+```js
+const cached = room.lanes.cache.get(laneId);
+const member = await room.members.fetch(userId);
+const recent = await lane.messages.fetch({ limit: 50 });
+```
+
+- **Rooms, lanes and roles** are loaded at login and after each reconnect. Events keep them current.
+- **Members** are not loaded at login. They arrive with messages, interactions, events and `room.members.fetch()`. After a reconnect, the client forgets them, except the bot.
+- **Messages:** each lane keeps the last 200. `lane.messages.fetch()` always asks the API. It also returns messages from threads in that lane.
+
+## Updated copies
+
+Methods such as `edit()`, `lane.setName()` and `member.roles.add()` return an updated copy. The cached object changes when the event arrives.
+
+```js
+const renamed = await lane.setName('news');
+console.log(renamed.name);
+```
+
+Without the intent for that event, the method changes the cached object itself.
+
+## Partials
+
+Veiled does not send the full object when a message that the client does not know is changed or deleted. You then get a `PartialMessage`, which has IDs only.
+
+```js
+client.on(Events.MessageUpdate, async (previous, current) => {
+  const before = previous.partial ? 'unknown' : previous.content;
+  console.log(`${before} -> ${current.content}`);
+});
+```
+
+Call `fetch()` to load a partial, unless the object was deleted:
+
+```js
+client.on(Events.MessageReactionAdd, async (reaction, user) => {
+  const { username } = await user.fetch();
+  console.log(`${username} reacted with ${reaction.emoji.name}`);
+});
+```
+
+Unlike discord.js, you do not turn partials on. They always arrive.
+
+## IDs
+
+Veiled IDs are strings without a timestamp. Do not convert them to numbers, and do not compare two IDs to find the older one. Use `createdTimestamp`.

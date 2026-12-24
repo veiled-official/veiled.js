@@ -1,0 +1,47 @@
+---
+title: Permissions
+description: Work with roles, permissions and lane overwrites.
+---
+
+## Checking a member
+
+```js
+if (member.permissions.has('ManageMessages')) console.log('This member can delete messages');
+if (member.permissions.has(['KickMembers', 'BanMembers'])) console.log('This member can do both');
+```
+
+`member.permissions` contains the room permissions only. It does not include the overwrites of a lane, and `lane.permissionsFor()` does not exist.
+
+## Roles
+
+```js
+const helper = await room.roles.create({ name: 'Helper', permissions: ['KickMembers'] });
+await member.roles.add(helper);
+await member.roles.remove(helper);
+await helper.delete();
+```
+
+The bot can give only roles that are below its own highest role.
+
+## Overwrites
+
+An overwrite changes the permissions of one role or member in one lane:
+
+```js
+await lane.permissionOverwrites.edit(roleId, { SendMessages: false, ViewLanes: true });
+```
+
+`true` allows, `false` denies, and `null` removes your change.
+
+## Names
+
+The permissions have the same bits as in Discord, but some names are different:
+
+| Veiled | Discord |
+| --- | --- |
+| `ManageRoom` | `ManageGuild` |
+| `ManageLanes` | `ManageChannels` |
+| `ViewLanes` | `ViewChannel` |
+| `CreateInvite` | `CreateInstantInvite` |
+| `ViewInsights` | `ViewGuildInsights` |
+| `ManageRoomExpressions`, `CreateRoomExpressions` | `ManageGuildExpressions`, `CreateGuildExpressions` |

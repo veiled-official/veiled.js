@@ -1,0 +1,92 @@
+---
+title: Buttons
+description: Add buttons in every style and answer the click.
+---
+
+Buttons let people answer without typing. Use them for confirmations, menus and panels.
+
+<Callout>
+  A button always sits in an [action row](/interactive-components/action-rows). Read that page first.
+</Callout>
+
+## Building buttons
+
+A button needs a custom ID, a label and a style. The custom ID is your own text. You get it back when somebody clicks.
+
+```js
+const confirm = new ButtonBuilder().setCustomId('confirm').setLabel('Confirm ban').setStyle(ButtonStyle.Danger);
+const cancel = new ButtonBuilder().setCustomId('cancel').setLabel('Cancel').setStyle(ButtonStyle.Secondary);
+```
+
+## Sending buttons
+
+```js
+const row = new ActionRowBuilder().addComponents(confirm, cancel);
+const user = interaction.options.getUser('who', true);
+
+await interaction.reply({ content: `Ban ${user.username} for spam?`, components: [row], ephemeral: true });
+```
+
+<Chat label="A private message with two buttons">
+  <Message replyTo="Mara" replyText="used /ban" ephemeral>
+    <p>Ban Theo for spam?</p>
+    <Row>
+      <Button variant="danger">Confirm ban</Button>
+      <Button variant="secondary">Cancel</Button>
+    </Row>
+  </Message>
+</Chat>
+
+## Button styles
+
+| Style | Use it for |
+| --- | --- |
+| `Primary` | The main action |
+| `Secondary` | Other actions |
+| `Success` | A positive action, such as accept or join |
+| `Danger` | An action that you cannot undo |
+| `Link` | A web page |
+
+<Chat label="The five button styles">
+  <Message>
+    <Row>
+      <Button>Primary</Button>
+      <Button variant="secondary">Secondary</Button>
+      <Button variant="success">Success</Button>
+      <Button variant="danger">Danger</Button>
+      <Button variant="link">Link</Button>
+    </Row>
+  </Message>
+</Chat>
+
+## Link buttons
+
+A link button opens a page. It has a URL instead of a custom ID, and your bot does not receive the click.
+
+```js
+const link = new ButtonBuilder().setLabel('Read the rules').setStyle(ButtonStyle.Link).setURL('https://example.com/rules');
+```
+
+## Disabled buttons
+
+Use `setDisabled()` to show a button that nobody can click:
+
+```js
+const closed = new ButtonBuilder().setCustomId('closed').setLabel('Vote closed').setStyle(ButtonStyle.Secondary).setDisabled();
+```
+
+<Chat label="A disabled button">
+  <Message>
+    <Row>
+      <Button variant="secondary" disabled>Vote closed</Button>
+    </Row>
+  </Message>
+</Chat>
+
+## Emoji in buttons
+
+`setEmoji()` accepts a Unicode emoji. Veiled refuses its own custom emoji in buttons and select menus.
+
+## Next steps
+
+The buttons do nothing yet. [Component interactions](/interactive-components/interactions) shows how to answer the click.

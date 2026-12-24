@@ -1,0 +1,40 @@
+---
+title: Reconnects and replay
+description: What happens when the connection drops.
+---
+
+The client connects again by itself. It then loads its cache again and emits `shardResume`.
+
+```js
+client.on(Events.ShardDisconnect, (reason) => console.warn(`Disconnected: ${reason}`));
+client.on(Events.ShardResume, () => console.log('Connected again'));
+```
+
+## What you can miss
+
+After a reconnect, the gateway sends some missed events again. New messages are not among them. Use `lane.messages.fetch()` to find those.
+
+Room, lane and role events do not fire for changes that the client finds while it loads the cache again.
+
+## Failed events
+
+The client acknowledges each replayed event after your listeners finish. If a listener fails, the client still acknowledges the event and emits `error`. The error listener receives the event, so that you can save it:
+
+```js
+client.on(Events.Error, (error, { event, payload }) => {
+  console.error(event, payload, error);
+});
+```
+
+## Retrying yourself
+
+To decide yourself, turn off the automatic acknowledgement with `autoAcknowledgeReplay: false`. Then do one of these for each event that has `payload.gateway_event_replayed`:
+
+- `client.gateway.acknowledgeReplay(eventId)` accepts the event.
+- `client.gateway.retryReplay(eventId)` runs your listeners again.
+
+The event ID is `payload.gateway_event_id`. The gateway sends the next missed event only after you acknowledge the current one.
+
+## Stopping the bot
+
+`client.destroy()` stops new events. It does not cancel requests that your bot already sent, and it does not stop a listener that is running.

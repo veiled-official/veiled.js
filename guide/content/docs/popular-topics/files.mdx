@@ -1,0 +1,41 @@
+---
+title: Files
+description: Send files and read the files that people send.
+---
+
+## Sending a file
+
+```js
+await lane.send({
+  content: 'The report of today',
+  files: [new AttachmentBuilder('./report.pdf').setDescription('Daily report')],
+});
+```
+
+A file can be a path, a `Buffer`, a `Blob` or a stream. Give data without a file name a name:
+
+```js
+const file = new AttachmentBuilder(Buffer.from('name,score\nMara,12'), { name: 'scores.csv' });
+await lane.send({ files: [file] });
+```
+
+The library does not download remote files. Use `fetch()` and send the result.
+
+## When an upload fails
+
+Veiled can accept the message and refuse one of the files. `uploadFailures` lists those:
+
+```js
+const sent = await lane.send({ files: ['./a.png', './b.png'] });
+if (sent.uploadFailures.length > 0) console.warn(sent.uploadFailures);
+```
+
+Each upload must finish within 15 seconds. Change this with `requestTimeoutMs` in the options of the client.
+
+## Reading files
+
+```js
+for (const file of message.attachments.values()) console.log(file.name, file.url);
+```
+
+This needs the `MessageContent` intent. To get a file from a command, use an [attachment option](/slash-commands/options#files).

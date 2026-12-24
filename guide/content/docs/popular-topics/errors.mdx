@@ -1,0 +1,45 @@
+---
+title: Common errors
+description: Find the cause of an error and handle it.
+---
+
+## Two kinds of errors
+
+- `VeiledApiError`: Veiled refused a request. It has `status`, `code` and `details`.
+- `VeiledError`: the library refused something before it sent a request, or the connection failed. It has a `code`.
+
+```js
+try {
+  await lane.send('Hello');
+} catch (error) {
+  if (error instanceof VeiledApiError && error.status === 403) console.warn('The bot cannot write in this lane.');
+  else throw error;
+}
+```
+
+## Errors in your listeners
+
+An error in an event listener goes to the `error` event. Always listen for it:
+
+```js
+client.on(Events.Error, (error, { event }) => console.error(event, error));
+```
+
+Without that listener, the process stops.
+
+## Codes that you will see
+
+| Code | Cause | Fix |
+| --- | --- | --- |
+| `TokenInvalid` | The token or the webhook URL is empty or has the wrong form | Check your `.env` file and how you start the bot |
+| `NotLoggedIn` | You used the client before `login()` finished | Move the code to `ClientReady` |
+| `InteractionAlreadyReplied` | You called `reply()` twice | Use `editReply()` or `followUp()` |
+| `InteractionNotReplied` | You called `editReply()` or `followUp()` first | Call `reply()` or `deferReply()` before it |
+| `OptionNotFound` | A required option has no value, or its name is wrong | Compare the name with the command. Register the command again |
+| `CollectorEnded` | Nobody answered in time | Catch the error and tell the person |
+| `UnsupportedOption` | Veiled does not have this feature | Read the message of the error. Remove the option |
+| `InvalidColor` | The color is a name, such as `'Red'` | Use a number, `'#rrggbb'` or `[red, green, blue]` |
+
+## Rate limits
+
+Veiled counts 5 messages in 5 seconds for the whole bot, not for each lane. The client waits and sends again after a 429 answer, so you do not need your own code for it.

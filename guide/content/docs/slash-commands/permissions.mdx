@@ -1,0 +1,32 @@
+---
+title: Command permissions
+description: Limit who can use a command.
+---
+
+## Default permissions
+
+Hide a command from members who do not have a permission:
+
+```js
+const ban = new SlashCommandBuilder()
+  .setName('ban')
+  .setDescription('Bans a member')
+  .setDefaultMemberPermissions('BanMembers')
+  .addUserOption((option) => option.setName('who').setDescription('The member').setRequired());
+```
+
+Combine several permissions with an array: `['BanMembers', 'KickMembers']`.
+
+## Checking in your code
+
+`interaction.member.permissions` contains the room permissions of the member:
+
+```js
+if (!interaction.member.permissions.has('ManageRoom')) {
+  await interaction.reply({ content: 'You need the Manage Room permission.', ephemeral: true });
+}
+```
+
+<Callout>
+  A permission does not say anything about rank. Before you moderate a member, also compare the roles. [Moderation](/popular-topics/moderation) shows how.
+</Callout>

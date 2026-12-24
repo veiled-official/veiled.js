@@ -1,0 +1,40 @@
+---
+title: Webhooks
+description: Send messages without a bot connection.
+---
+
+A webhook sends messages to one lane. It needs only its URL, so it is a good choice for build results and alerts.
+
+## Creating a webhook
+
+```js
+const webhook = await lane.createWebhook({ name: 'Builds' });
+await webhook.send({ content: 'Build passed', username: 'CI' });
+```
+
+The bot needs the `ManageWebhooks` permission.
+
+<Callout type="warn" title="Save the URL now">
+  `webhook.token` and `webhook.url` exist only after `createWebhook()` or `resetToken()`. Anyone who has the URL can write in the lane, so keep it secret.
+</Callout>
+
+## Sending without a bot
+
+`WebhookClient` works without a login and without intents:
+
+```js
+import { WebhookClient } from '@veiled-org/js';
+
+const alerts = new WebhookClient({ url: process.env.VEILED_WEBHOOK_URL ?? '' });
+await alerts.send('The backup is complete');
+```
+
+## Editing and deleting
+
+```js
+const sent = await alerts.send('Backup: running');
+await alerts.editMessage(sent.id, 'Backup: complete');
+await alerts.deleteMessage(sent.id);
+```
+
+You cannot change the files of a webhook message, and you cannot send a webhook message to a thread.

@@ -1,0 +1,58 @@
+---
+title: Reactions
+description: Add reactions and listen for them.
+---
+
+## Adding a reaction
+
+```js
+await message.react('👍');
+```
+
+<Chat label="A message with a reaction">
+  <Message author="Mara">
+    <p>Who joins on Friday?</p>
+    <Row><Reaction emoji="👍" /></Row>
+  </Message>
+</Chat>
+
+For an emoji of the room, use the object from the emoji list:
+
+```js
+const emojis = await room.emojis.fetch();
+const wave = emojis.find((emoji) => emoji.name === 'wave');
+if (wave) await message.react(wave);
+```
+
+To add an emoji to the room:
+
+```js
+await room.emojis.create({ attachment: './wave.png', name: 'wave' });
+```
+
+## Listening for reactions
+
+This needs the `Reactions` intent.
+
+```js
+client.on(Events.MessageReactionAdd, (reaction, user) => {
+  console.log(`${user.id} reacted with ${reaction.emoji.name}`);
+});
+```
+
+The message can be a [partial](/popular-topics/cache#partials) when it is older than the cache.
+
+## Waiting for reactions
+
+```js
+const reactions = await message.awaitReactions({
+  filter: (reaction, user) => reaction.emoji.name === '👍' && user.id !== client.user.id,
+  max: 5,
+  time: 60_000,
+});
+console.log(reactions.size);
+```
+
+<Callout>
+  For a choice with a clear result, [buttons](/interactive-components/buttons) are easier than reactions. They need no message content and give you the user directly.
+</Callout>

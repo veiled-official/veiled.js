@@ -1,0 +1,10 @@
+{
+  "title": "Slash Commands",
+  "pages": [
+    "registering",
+    "replying",
+    "options",
+    "autocomplete",
+    "permissions"
+  ]
+}

@@ -1,0 +1,68 @@
+---
+title: Select menus
+description: Let people choose from a list.
+---
+
+Use a select menu when there are too many choices for buttons.
+
+## String select menus
+
+You write the options yourself:
+
+```js
+const menu = new StringSelectMenuBuilder()
+  .setCustomId('team')
+  .setPlaceholder('Choose a team')
+  .addOptions(
+    new StringSelectMenuOptionBuilder().setLabel('Design').setValue('design').setDescription('Screens and icons'),
+    new StringSelectMenuOptionBuilder().setLabel('Code').setValue('code').setDescription('Bots and tools'),
+    new StringSelectMenuOptionBuilder().setLabel('Writing').setValue('writing').setDescription('Guides and news'),
+  );
+
+await interaction.reply({ content: 'Which team do you want to join?', components: [new ActionRowBuilder().addComponents(menu)] });
+```
+
+<Chat label="A message with a select menu">
+  <Message replyTo="Mara" replyText="used /team">
+    <p>Which team do you want to join?</p>
+    <SelectMenu placeholder="Choose a team" choices={[{ label: 'Design', description: 'Screens and icons' }, { label: 'Code', description: 'Bots and tools' }, { label: 'Writing', description: 'Guides and news' }]} />
+  </Message>
+</Chat>
+
+## Menus that fill themselves
+
+Veiled fills these menus with the users, roles or lanes of the room:
+
+| Builder | People choose |
+| --- | --- |
+| `UserSelectMenuBuilder` | Users |
+| `RoleSelectMenuBuilder` | Roles |
+| `MentionableSelectMenuBuilder` | Users and roles |
+| `LaneSelectMenuBuilder` | Lanes. Limit the type with `setLaneTypes()` |
+
+```js
+const lanes = new LaneSelectMenuBuilder().setCustomId('log-lane').setPlaceholder('Choose a lane').setLaneTypes(LaneType.Text);
+```
+
+## More than one choice
+
+```js
+const topics = new RoleSelectMenuBuilder().setCustomId('topics').setMinValues(1).setMaxValues(3);
+```
+
+## Reading the choice
+
+The interaction has the chosen values in `values`:
+
+```js
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isStringSelectMenu() || interaction.customId !== 'team') return;
+  await interaction.reply({ content: `You joined ${interaction.values[0]}.`, ephemeral: true });
+});
+```
+
+A role menu also has `roles`, and a lane menu has `lanes`.
+
+<Callout type="warn">
+  On a public message, Veiled does not send the selected users. `interaction.users` is then empty, but `values` always has the IDs.
+</Callout>

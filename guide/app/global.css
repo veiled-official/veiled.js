@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@theme {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+:root {
+  --color-fd-primary: #4f46e5;
+}
+
+.dark {
+  --color-fd-primary: #818cf8;
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer components {
+  .veiled-chat {
+    --veiled-text: #ecedf1;
+    --veiled-sunken: #151419;
+    background: #1e1d23;
+    color: var(--veiled-text);
+  }
+
+  .veiled-muted,
+  .veiled-reply {
+    color: #a3a3ad;
+  }
+
+  .veiled-panel {
+    border-color: rgb(255 255 255 / 0.08);
+    background: #26252c;
+  }
+
+  .veiled-field {
+    border-color: rgb(255 255 255 / 0.12);
+    background: var(--veiled-sunken);
+  }
+
+  .veiled-private {
+    background: rgb(99 102 241 / 0.07);
+  }
+
+  .veiled-private::before {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 2px;
+    background: #6366f1;
+    content: '';
+  }
+}

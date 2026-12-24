@@ -1,0 +1,24 @@
+---
+title: Installing Node.js
+description: Install Node.js and check its version.
+---
+
+veiled.js runs on [Node.js](https://nodejs.org/) 22.12 or newer. Check whether you already have it:
+
+```sh
+node --version
+```
+
+If the command prints `v22.12.0` or a higher version, continue with [Creating a bot](/setup/creating-a-bot).
+
+## Installing
+
+- **Windows:** download the LTS installer from [nodejs.org](https://nodejs.org/en/download) and open it. Keep the default settings.
+- **macOS:** use the installer from [nodejs.org](https://nodejs.org/en/download), or run `brew install node` if you use Homebrew.
+- **Linux:** the version in your package manager can be too old. Use the instructions on [nodejs.org](https://nodejs.org/en/download).
+
+Open a new terminal after the installation. Then run `node --version` again.
+
+<Callout>
+  The package also loads in Bun. The project tests that on every change, but this guide uses Node.js.
+</Callout>

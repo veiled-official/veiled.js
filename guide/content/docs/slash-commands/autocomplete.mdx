@@ -1,0 +1,38 @@
+---
+title: Autocomplete
+description: Suggest values while a person types.
+---
+
+Autocomplete suggests values that you calculate while the person types. Use it when a fixed list of choices is too long or changes often.
+
+## Turning it on
+
+```js
+const city = new SlashCommandBuilder()
+  .setName('time')
+  .setDescription('Shows the time in a city')
+  .addStringOption((option) => option.setName('city').setDescription('The city').setAutocomplete().setRequired());
+```
+
+## Answering
+
+Autocomplete arrives as an interaction of its own type:
+
+```js
+const cities = ['Amsterdam', 'Athens', 'Berlin', 'Delhi', 'Dublin', 'Tokyo'];
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isAutocomplete()) return;
+  const typed = interaction.options.getFocused().toLowerCase();
+  const matches = cities.filter((name) => name.toLowerCase().startsWith(typed));
+  await interaction.respond(matches.slice(0, 25).map((name) => ({ name, value: name })));
+});
+```
+
+If several options have autocomplete, use `getFocused(true).name` to find the one that the person types in.
+
+<Callout type="warn">
+  Veiled waits only about 2.75 seconds for the answer. Keep the values in memory, or cache them.
+</Callout>
+
+A person can ignore the suggestions and send other text. Check the value again when the command runs.

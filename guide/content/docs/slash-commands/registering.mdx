@@ -1,0 +1,51 @@
+---
+title: Registering commands
+description: Tell Veiled which slash commands your bot has.
+---
+
+A slash command appears in Veiled only after your bot registers it. People then see it when they type `/`.
+
+<Chat label="The command list in Veiled">
+  <CommandList typed="/" commands={[{ name: '/ping', description: 'Replies with Pong' }, { name: '/room', description: 'Shows facts about this room' }]} />
+</Chat>
+
+## Building a command
+
+```js
+const ping = new SlashCommandBuilder().setName('ping').setDescription('Replies with Pong');
+```
+
+Every command needs a name and a description.
+
+## Sending the commands to Veiled
+
+Use `commands.set()` after the bot is ready:
+
+```js
+client.once(Events.ClientReady, async (ready) => {
+  await ready.application.commands.set([ping]);
+});
+```
+
+This registers the commands for every room of the bot. To register them in one room only, add the ID of the room:
+
+```js
+client.once(Events.ClientReady, async (ready) => {
+  await ready.application.commands.set([ping], roomId);
+});
+```
+
+<Callout type="warn" title="set() replaces everything">
+  `set()` replaces all commands of that scope. Always send the complete list. Veiled has no route that adds one command, so there is no `create()`.
+</Callout>
+
+## Listing and deleting commands
+
+```js
+const { commands } = client.application;
+
+const registered = await commands.fetch({ roomId });
+for (const command of registered.values()) await commands.delete(command);
+```
+
+Without `roomId`, `fetch()` returns the global commands.

@@ -1,0 +1,65 @@
+---
+title: Message embeds
+description: Show structured information in a box.
+---
+
+An embed is a box with a colored edge. It can have a title, text, fields and images.
+
+<Chat label="A message with an embed">
+  <Message>
+    <Embed color="#0d9488" title="Weekly report" footer="Updated every Monday" fields={[{ name: 'New members', value: '14' }, { name: 'Messages', value: '1,208' }, { name: 'Open tickets', value: '3' }]}>
+      A short look at the last seven days.
+    </Embed>
+  </Message>
+</Chat>
+
+## Building an embed
+
+```js
+const embed = new EmbedBuilder()
+  .setTitle('Weekly report')
+  .setDescription('A short look at the last seven days.')
+  .setColor('#0d9488')
+  .addFields(
+    { name: 'New members', value: '14', inline: true },
+    { name: 'Messages', value: '1,208', inline: true },
+    { name: 'Open tickets', value: '3', inline: true },
+  )
+  .setFooter({ text: 'Updated every Monday' });
+
+await lane.send({ embeds: [embed] });
+```
+
+Other methods are `setURL()`, `setAuthor()`, `setThumbnail()`, `setImage()` and `setTimestamp()`.
+
+## Colors
+
+Use a number, a hex string or three values from 0 to 255:
+
+```js
+embed.setColor(0x0d9488);
+embed.setColor('#0d9488');
+embed.setColor([13, 148, 136]);
+```
+
+Color names such as `'Red'` do not work.
+
+## Images from your computer
+
+Attach the file and use `attachment://` with its name:
+
+```js
+const chart = new AttachmentBuilder('./chart.png').setDescription('Members in May');
+embed.setImage('attachment://chart.png');
+
+await lane.send({ embeds: [embed], files: [chart] });
+```
+
+## Changing an embed
+
+`EmbedBuilder.from()` copies an embed, so that you can change one part:
+
+```js
+const [first] = message.embeds;
+if (first) await message.edit({ embeds: [EmbedBuilder.from(first).setTitle('Final report')] });
+```

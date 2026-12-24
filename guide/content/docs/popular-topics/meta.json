@@ -1,0 +1,23 @@
+{
+  "title": "Popular Topics",
+  "defaultOpen": true,
+  "pages": [
+    "!faq",
+    "!display-components",
+    "cache",
+    "collectors",
+    "direct-messages",
+    "errors",
+    "files",
+    "intents",
+    "lanes",
+    "embeds",
+    "moderation",
+    "permissions",
+    "reactions",
+    "reconnects",
+    "scheduled-events",
+    "threads",
+    "webhooks"
+  ]
+}

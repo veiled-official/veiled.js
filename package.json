@@ -2,6 +2,14 @@
   "name": "@veiled-org/js",
   "version": "2.0.0",
   "description": "Bot library for Veiled",
+  "keywords": [
+    "veiled",
+    "bot",
+    "api",
+    "discord.js"
+  ],
+  "homepage": "https://veiled-official.github.io/veiled.js/",
+  "bugs": "https://github.com/veiled-official/veiled.js/issues",
   "license": "MIT",
   "repository": {
     "type": "git",

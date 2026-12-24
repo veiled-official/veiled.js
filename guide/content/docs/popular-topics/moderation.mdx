@@ -1,0 +1,52 @@
+---
+title: Moderation
+description: Time out, kick and ban members safely.
+---
+
+## The actions
+
+```js
+await member.timeout(10 * 60_000, 'Spam');
+await member.kick('Spam');
+await member.ban({ reason: 'Spam', deleteMessageSeconds: 86_400 });
+await room.bans.remove(userId);
+```
+
+- Remove a timeout with `member.timeout(null)`. Veiled takes no reason for that.
+- Veiled counts `deleteMessageSeconds` in whole days, so use a multiple of 86,400.
+- Ban a user who is not in the room with `room.bans.create(userId)`.
+
+## Checking the bot
+
+`manageable`, `kickable` and `bannable` compare the member with the bot. Load the bot first:
+
+```js
+await room.members.fetchMe();
+if (!member.bannable) await interaction.reply({ content: 'My role is too low for that member.', ephemeral: true });
+```
+
+## Checking the person
+
+The bot often has a higher role than the person who uses the command. Without a second check, a new moderator can ban an older one.
+
+```js
+function outranks(moderator, target) {
+  if (moderator.id === moderator.room.ownerId) return true;
+  return (moderator.roles.highest?.position ?? 0) > (target.roles.highest?.position ?? 0);
+}
+```
+
+<Chat label="The bot refuses a ban">
+  <Message replyTo="Theo" replyText="used /ban" ephemeral>You and I must both have a higher role than that member.</Message>
+</Chat>
+
+This needs the `Roles` intent. The [moderation example](https://github.com/veiled-official/veiled.js/blob/main/examples/moderation.js) contains a complete `/timeout` and `/ban` with a confirm button.
+
+## Deleting messages
+
+```js
+await message.delete();
+const deleted = await lane.bulkDelete(10);
+```
+
+`lane.bulkDelete(10)` reads the last 10 messages and skips the messages in threads. It can delete fewer than 10.

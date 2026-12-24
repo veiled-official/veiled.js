@@ -1,0 +1,71 @@
+---
+title: Event handling
+description: Listen for events and see which events exist.
+---
+
+Veiled tells your bot what happens through events. You listen for them with `client.on()`, or with `client.once()` for the first time only.
+
+```js
+client.on(Events.LaneCreate, (lane) => {
+  console.log(`${lane.name} is new in ${lane.room.name}`);
+});
+```
+
+Most events need an intent. If an event never arrives, look at [Gateway intents](/popular-topics/intents) first.
+
+## One file for each event
+
+When the main file grows, move the listeners to their own files, as you did with the commands:
+
+```js title="events/welcome.js"
+import { Events } from '@veiled-org/js';
+
+export const name = Events.RoomMemberAdd;
+
+export async function execute(member) {
+  await member.send(`Welcome to ${member.room.name}!`);
+}
+```
+
+```js title="events/index.js"
+import * as welcome from './welcome.js';
+
+export function registerEvents(client) {
+  for (const { name, execute } of [welcome]) client.on(name, execute);
+}
+```
+
+Call `registerEvents(client)` before `client.login()`.
+
+## All events
+
+| Event | When it fires |
+| --- | --- |
+| `clientReady` | The bot is connected and its cache is loaded |
+| `clientDestroy` | You called `client.destroy()`, or the login failed |
+| `interactionCreate` | A member used a command, a component, a modal or autocomplete |
+| `messageCreate`, `messageDelete` | A message was sent or deleted |
+| `messageUpdate` | A message changed. Your listener receives the old and the new message |
+| `messageDeleteBulk` | Several messages were deleted together |
+| `messageReactionAdd`, `messageReactionRemove` | A reaction changed. Your listener receives the reaction and the user |
+| `roomCreate`, `roomUpdate`, `roomDelete` | The bot joined a room, the room changed, or the bot left it |
+| `laneCreate`, `laneUpdate`, `laneDelete` | A lane changed |
+| `roleCreate`, `roleUpdate`, `roleDelete` | A role changed |
+| `roomMemberAdd`, `roomMemberRemove`, `roomMemberUpdate` | A member joined, left or changed |
+| `roomBanAdd`, `roomBanRemove` | A ban was added or removed |
+| `threadCreate`, `threadUpdate`, `threadDelete` | A thread changed. The old thread is `null` when it was not in the cache |
+| `threadMemberAdd`, `threadMemberRemove` | A member joined or left a thread |
+| `inviteCreate`, `inviteUpdate`, `inviteDelete` | An invite changed |
+| `webhooksUpdate` | A webhook of a lane changed. Your listener receives the lane |
+| `emojiCreate`, `emojiUpdate`, `emojiDelete` | An emoji changed |
+| `roomScheduledEventCreate`, `roomScheduledEventUpdate`, `roomScheduledEventDelete` | A scheduled event changed |
+| `roomScheduledEventUserAdd`, `roomScheduledEventUserRemove` | A user answered a scheduled event, or withdrew the answer |
+| `raw` | The gateway sent an event of any type |
+| `error` | One of your event listeners failed |
+| `shardError` | The connection, a cache reload or the processing of an event failed |
+| `shardDisconnect` | The gateway connection closed |
+| `shardResume` | The gateway connection returned and the cache is loaded again |
+
+<Callout>
+  The emoji events fire only after you call `room.emojis.fetch()` once. Veiled does not say which emoji changed, so the client compares two lists.
+</Callout>

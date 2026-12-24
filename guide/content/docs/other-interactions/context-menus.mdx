@@ -1,0 +1,28 @@
+---
+title: Context menus
+description: Add commands to the menu of a user or a message.
+---
+
+A context menu command appears in the menu of a user or a message. It has a name, but no description and no options.
+
+```js
+const profile = new ContextMenuCommandBuilder().setName('Show profile').setType(ApplicationCommandType.User);
+const report = new ContextMenuCommandBuilder().setName('Report message').setType(ApplicationCommandType.Message);
+```
+
+Register them together with your slash commands. `commands.set()` replaces the complete list, so send both kinds in one call.
+
+## Answering
+
+```js
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isUserContextMenuCommand()) {
+    await interaction.reply({ content: `This is ${interaction.targetUser.username}`, ephemeral: true });
+  }
+  if (interaction.isMessageContextMenuCommand()) {
+    await interaction.reply({ content: `Reported a message of ${interaction.targetMessage.author.username}`, ephemeral: true });
+  }
+});
+```
+
+`targetMember` is `null` when the user is not in the room.

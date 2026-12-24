@@ -1,0 +1,66 @@
+---
+title: FAQ
+description: Short answers to common questions.
+---
+
+## Why is message.content empty?
+
+Your bot does not have the `MessageContent` intent. Add it to `intents` and request approval on the **Gateway** settings page of your application. See [Gateway intents](/popular-topics/intents).
+
+## Why does my command not appear?
+
+Check these points in this order:
+
+1. Your code calls `client.application.commands.set()` after the bot is ready.
+2. The call does not fail. Look at the terminal.
+3. The person has the permission from `setDefaultMemberPermissions()`.
+4. A later `set()` call did not replace the list with a shorter one.
+
+## Why do buttons and commands not arrive?
+
+Veiled sends them only with the `Interactions` intent.
+
+## Can my bot play audio?
+
+The library does not support voice. The [music bot example](https://github.com/veiled-official/veiled.js/tree/main/examples/music-bot) shows how to use the voice API directly.
+
+## Can one bot run on Discord and Veiled?
+
+Yes. The [dual platform example](https://github.com/veiled-official/veiled.js/tree/main/examples/dual-platform) uses the same commands on both.
+
+## Can I use TypeScript?
+
+Yes. The package contains its own types. You do not need another package.
+
+## Can I use require()?
+
+Yes, on Node.js 22.12 or newer. The package is an ES module, and `import` is the normal way.
+
+## How do I change the status of my bot?
+
+```js
+await client.user.setStatus('idle');
+await client.user.setActivity('chess', { type: ActivityType.Playing });
+```
+
+## How do I mention somebody?
+
+Put the user, role or lane in a template string:
+
+```js
+await lane.send(`Welcome ${member}, look at ${lane}`);
+```
+
+## How do I prevent pings?
+
+Set `allowedMentions`. An empty `parse` list allows no mention at all:
+
+```js
+await lane.send({ content: text, allowedMentions: { parse: [] } });
+```
+
+A reply mentions the author of the message. To prevent only that, use `allowedMentions: { repliedUser: false }`.
+
+## Where can I report a problem?
+
+Open an issue on [GitHub](https://github.com/veiled-official/veiled.js/issues). Include the version of the package, the code and the error. Remove your token first.
