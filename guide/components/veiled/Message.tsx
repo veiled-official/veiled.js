@@ -21,9 +21,10 @@ export default function Message({ author = 'Helper', bot = author === 'Helper', 
       </span>
       <div className="min-w-0 flex-1">
         {replyTo && (
-          <p className="veiled-reply mb-1 flex h-5 items-center gap-1.5 text-sm">
+          <p className="veiled-reply relative mb-1 flex h-[18px] items-center gap-1.5 text-sm leading-[18px]">
+            <span aria-hidden="true" className="veiled-reply-line absolute -left-8 top-2 h-[15px] w-[29px] rounded-tl-md border-l-2 border-t-2" />
             <Avatar name={replyTo} small />
-            <span className="font-medium">{replyTo}</span>
+            <span className="font-medium">@{replyTo}</span>
             <span className="truncate opacity-80">{replyText}</span>
           </p>
         )}

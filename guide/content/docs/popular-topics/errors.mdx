@@ -5,7 +5,7 @@ description: Find the cause of an error and handle it.
 
 ## Two kinds of errors
 
-- `VeiledApiError`: Veiled refused a request. It has `status`, `code` and `details`.
+- `VeiledApiError`: Veiled refused a request. It has `status`, `code` and `details`. The [endpoint list](https://docs.veiled.lol/endpoints) in the Veiled docs shows what each route needs.
 - `VeiledError`: the library refused something before it sent a request, or the connection failed. It has a `code`.
 
 ```js

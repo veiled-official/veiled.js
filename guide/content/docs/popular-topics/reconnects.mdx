@@ -3,7 +3,7 @@ title: Reconnects and replay
 description: What happens when the connection drops.
 ---
 
-The client connects again by itself. It then loads its cache again and emits `shardResume`.
+The client connects again by itself. It then loads its cache again and emits `shardResume`. The Veiled docs explain the connection itself in [Gateway](https://docs.veiled.lol/gateway).
 
 ```js
 client.on(Events.ShardDisconnect, (reason) => console.warn(`Disconnected: ${reason}`));

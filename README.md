@@ -9,7 +9,7 @@
 
 A Node.js library for Veiled bots. It works like discord.js and uses Veiled names: `Room`, `Lane` and `Member`.
 
-[Guide](https://veiled-official.github.io/veiled.js/) · [API reference](https://veiled-official.github.io/veiled.js/api-reference/index.html) · [Coming from discord.js](https://veiled-official.github.io/veiled.js/migrating-from-discord-js/) · [Examples](https://github.com/veiled-official/veiled.js/tree/main/examples)
+[Guide](https://veiled-official.github.io/veiled.js/) · [API reference](https://veiled-official.github.io/veiled.js/api-reference/index.html) · [Coming from discord.js](https://veiled-official.github.io/veiled.js/migrating-from-discord-js/) · [Examples](https://github.com/veiled-official/veiled.js/tree/main/examples) · [Developer portal](https://dev.veiled.lol/) · [Veiled docs](https://docs.veiled.lol/)
 
 ## Features
 
@@ -64,7 +64,7 @@ Put your token in a `.env` file as `VEILED_BOT_TOKEN=<YOUR_BOT_TOKEN>`. Then sta
 node --env-file=.env index.js
 ```
 
-[Creating a bot](https://veiled-official.github.io/veiled.js/setup/creating-a-bot/) shows where you get the token.
+[Creating a bot](https://veiled-official.github.io/veiled.js/setup/creating-a-bot/) shows how to get the token from the [developer portal](https://dev.veiled.lol/).
 
 ## Example bots
 

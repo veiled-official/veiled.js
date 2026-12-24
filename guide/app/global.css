@@ -35,6 +35,10 @@
     color: #a3a3ad;
   }
 
+  .veiled-reply-line {
+    border-color: color-mix(in srgb, currentColor 82%, black);
+  }
+
   .veiled-panel {
     border-color: rgb(255 255 255 / 0.08);
     background: #26252c;
