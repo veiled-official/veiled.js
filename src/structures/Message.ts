@@ -7,6 +7,7 @@ import type { MessageComponentInteraction } from '../interactions/MessageCompone
 import { ReactionManager } from '../managers/ReactionManager.js';
 import type { MessageCreateOptions, MessageEditOptions } from '../rest/messageBody.js';
 import { Collection } from '../util/Collection.js';
+import { restoreMentions } from '../util/mentionMarkup.js';
 import { VeiledError } from '../util/VeiledError.js';
 import { isPayload, optionalString, readObject, readObjects, readTimestamp, type Payload } from '../util/payload.js';
 import { Attachment } from './Attachment.js';
@@ -142,7 +143,7 @@ export class Message extends BaseMessage {
     this.webhookId = optionalString(data, 'webhookId');
     this.createdTimestamp = readTimestamp(data, 'createdAt');
     this.editedTimestamp = data.isEdited === true ? readTimestamp(data, 'updatedAt') : null;
-    if (typeof data.content === 'string') this.content = data.content;
+    if (typeof data.content === 'string') this.content = restoreMentions(data.content);
     if (Array.isArray(data.embeds)) this.embeds = data.embeds.filter(isPayload).map(readEmbed);
     if (Array.isArray(data.components)) this.components = data.components.filter(isPayload) as ComponentData[];
     if (Array.isArray(data.reactions)) this.reactions.replace(readObjects(data, 'reactions'));

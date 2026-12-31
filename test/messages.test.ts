@@ -68,6 +68,11 @@ describe('Messages', () => {
     expect(lane.messages.cache.get('m1')).toBe(message);
   });
 
+  it('gives the content of a gateway message with mentions as a bot sends it', async () => {
+    const message = await receiveMessage('m1', { content: 'hi <span class="mention mention-user" data-type="user" data-id="123" data-is-bot="false">@Mara</span> &amp;' });
+    expect(message.content).toBe('hi <@123> &amp;');
+  });
+
   it('keeps the thread of a message in a reply', async () => {
     const message = await receiveMessage('m1', { threadId: 'thread-1' });
     await message.reply({ content: 'x', allowedMentions: { parse: [], repliedUser: false } });

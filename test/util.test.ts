@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Collection, GatewayIntentBits, IntentsBitField, PermissionFlagsBits, PermissionsBitField } from '../src/index.js';
+import { restoreMentions } from '../src/util/mentionMarkup.js';
 
 describe('Collection', () => {
   const numbers = new Collection([['a', 1], ['b', 2], ['c', 3]]);
@@ -61,5 +62,27 @@ describe('PermissionsBitField', () => {
     const admin = new PermissionsBitField(PermissionFlagsBits.Administrator);
     expect([admin.has('BanMembers'), admin.any('BanMembers'), admin.missing('BanMembers')]).toEqual([true, true, []]);
     expect([admin.has('BanMembers', false), admin.any('BanMembers', false), admin.missing('BanMembers', false)]).toEqual([false, false, ['BanMembers']]);
+  });
+});
+
+describe('restoreMentions', () => {
+  const span = (type: string, attributes: string, text: string) => `<span class="mention mention-${type}" data-type="${type}"${attributes}>${text}</span>`;
+
+  it('turns mention markup back into the text a bot sends', () => {
+    const content = [
+      span('user', ' data-id="123" data-is-bot="false"', '@Name'),
+      span('role', ' data-id="cm_legacy-1"', '@Mods'),
+      span('everyone', '', '@everyone'),
+      span('here', '', '@here'),
+      span('time', ' data-timestamp="2026-01-01T17:00:00.000Z"', '@time Bob&#039;s &lt;5pm&gt; &amp;amp;'),
+    ].join(' ');
+
+    expect(restoreMentions(content)).toBe("<@123> <@&cm_legacy-1> @everyone @here @time Bob's <5pm> &amp;");
+  });
+
+  it('leaves other HTML and entities alone', () => {
+    const content = 'a &lt; b <span class="x">&amp;</span> <b>c</b> <span data-type="user">@x</span>';
+
+    expect(restoreMentions(content)).toBe(content);
   });
 });

@@ -64,12 +64,12 @@ describe('Webhooks', () => {
 
   it('sends, edits and deletes without a bot token', async () => {
     server.reply('POST /webhooks/hook-1/secretvalue?wait=true', { message: messageData('w1') });
-    server.reply('PATCH /webhooks/hook-1/secretvalue/messages/w1', { message: messageData('w1', { content: 'y' }) });
+    server.reply('PATCH /webhooks/hook-1/secretvalue/messages/w1', { message: messageData('w1', { content: 'y <span data-type="everyone">@everyone</span>' }) });
     server.reply('DELETE /webhooks/hook-1/secretvalue/messages/w1', {});
     const hook = new WebhookClient({ url: `${server.url}/api/v1/webhooks/hook-1/secretvalue` });
     expect((await hook.send('x')).id).toBe('w1');
     expect(lastRequest().authorization).toBeUndefined();
-    expect((await hook.editMessage('w1', 'y')).content).toBe('y');
+    expect((await hook.editMessage('w1', 'y')).content).toBe('y @everyone');
     await hook.deleteMessage('w1');
     expect(lastRequest().method).toBe('DELETE');
     expect(inspect(hook) + JSON.stringify(hook)).not.toContain('secretvalue');

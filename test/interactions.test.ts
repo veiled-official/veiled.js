@@ -58,7 +58,7 @@ const receiveCommand = (options: object[] = [], resolved: object = {}) =>
 const receiveComponent = (data: object = {}, extra: object = {}) =>
   receive<MessageComponentInteraction>(payload(3, { component_type: 2, custom_id: 'b1', values: [], ...data }, { message: { id: 'm1', channel_id: 'lane-1' }, ...extra }));
 
-const privateSource = { callback_route: 'command', message: { id: 'parent', content: 'secret', embeds: [], components: [], attachments: [], flags: 64 } };
+const privateSource = { callback_route: 'command', message: { id: 'parent', content: 'secret <span data-type="role" data-id="9">@Mods</span>', embeds: [], components: [], attachments: [], flags: 64 } };
 
 describe('Application commands', () => {
   it('registers, lists and deletes commands', async () => {
@@ -231,7 +231,7 @@ describe('Component replies', () => {
     const interaction = await receiveComponent({}, privateSource);
     server.reply(`POST ${COMMAND}/callback`, { acknowledged: true });
     server.reply('PATCH /interactions/commands/parent/response', {});
-    expect(interaction.message).toMatchObject({ ephemeral: true, content: 'secret' });
+    expect(interaction.message).toMatchObject({ ephemeral: true, content: 'secret <@&9>' });
     await interaction.deferUpdate();
     await interaction.editReply('first');
     expect(bodies(`${COMMAND}/callback`)).toEqual([{ type: 'defer', ephemeral: false }, { type: 'update', content: 'first' }]);

@@ -1,5 +1,6 @@
 import { REST, type RESTOptions } from '../rest/REST.js';
 import { webhookPayload, webhookRequest, type WebhookMessageOptions } from '../rest/webhookBody.js';
+import { restoreMentions } from '../util/mentionMarkup.js';
 import { readObject, readString, type Payload } from '../util/payload.js';
 import { VeiledError } from '../util/VeiledError.js';
 
@@ -43,7 +44,7 @@ export class WebhookClient {
 
 function readMessage(response: unknown): WebhookClientMessage {
   const message: Payload = readObject(response, 'message');
-  const content = typeof message.content === 'string' ? message.content : '';
+  const content = typeof message.content === 'string' ? restoreMentions(message.content) : '';
   return { id: readString(message, 'id'), laneId: readString(message, 'laneId'), content };
 }
 
