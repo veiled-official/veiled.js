@@ -9,7 +9,7 @@ Starting in **v2.1.0**, `Room` exposes first-class managers backed by Veiled's D
 
 ```js
 const sounds = await room.soundboard.fetch();
-await room.soundboard.send(voiceLaneId, sounds[0].sound_id);
+await room.soundboard.send(laneId, sounds[0].sound_id);
 
 const created = await room.soundboard.create({
   name: 'Airhorn',
@@ -48,13 +48,13 @@ console.log(logs.audit_log_entries);
 
 ```js
 const stage = await room.stageInstances.create({
-  channelId: stageLaneId,
+  channelId: laneId,
   topic: 'Community Q&A',
 });
 
 const regions = await room.voice.fetchRegions();
-await room.voice.updateMemberState(userId, { channelId: stageLaneId, suppress: false });
-await room.stageInstances.delete(stageLaneId);
+await room.voice.updateMemberState(userId, { channelId: laneId, suppress: false });
+await room.stageInstances.delete(laneId);
 ```
 
 ## Member Prune & Polls
