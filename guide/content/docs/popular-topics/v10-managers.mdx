@@ -1,0 +1,68 @@
+---
+title: Soundboard, AutoMod, Stage & v10 Managers
+description: Manage soundboard sounds, AutoMod rules, audit logs, stage instances, voice states, polls, and member pruning via Veiled's /api/v10 surface.
+---
+
+Starting in **v2.1.0**, `Room` exposes first-class managers backed by Veiled's Discord-compatible `/api/v10` endpoints.
+
+## Soundboard (`room.soundboard`)
+
+```js
+const sounds = await room.soundboard.fetch();
+await room.soundboard.send(voiceLaneId, sounds[0].sound_id);
+
+const created = await room.soundboard.create({
+  name: 'Airhorn',
+  sound: 'data:audio/ogg;base64,...',
+  volume: 0.75,
+  emojiName: '📯',
+});
+
+await room.soundboard.edit(created.sound_id, { volume: 0.5 });
+await room.soundboard.delete(created.sound_id);
+```
+
+## AutoMod (`room.autoMod`)
+
+```js
+const rules = await room.autoMod.fetch();
+const rule = await room.autoMod.create({
+  name: 'Block Spam Links',
+  event_type: 1,
+  trigger_type: 1,
+  trigger_metadata: { keyword_filter: ['bad-link.example'] },
+  actions: [{ type: 1, metadata: { custom_message: 'Links are blocked here.' } }],
+  enabled: true,
+});
+await room.autoMod.delete(rule.id);
+```
+
+## Audit Logs (`room.auditLogs`)
+
+```js
+const logs = await room.auditLogs.fetch({ limit: 25 });
+console.log(logs.audit_log_entries);
+```
+
+## Stage Instances (`room.stageInstances`) & Voice (`room.voice`)
+
+```js
+const stage = await room.stageInstances.create({
+  channelId: stageLaneId,
+  topic: 'Community Q&A',
+});
+
+const regions = await room.voice.fetchRegions();
+await room.voice.updateMemberState(userId, { channelId: stageLaneId, suppress: false });
+await room.stageInstances.delete(stageLaneId);
+```
+
+## Member Prune & Polls
+
+```js
+const estimate = await room.pruneCount(7);
+const pruned = await room.prune({ days: 7, computePruneCount: true });
+
+const voters = await room.fetchPollAnswerVoters(laneId, messageId, 1);
+await room.expirePoll(laneId, messageId);
+```

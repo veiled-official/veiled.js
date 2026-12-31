@@ -18,6 +18,7 @@
     "reconnects",
     "scheduled-events",
     "threads",
+    "v10-managers",
     "webhooks"
   ]
 }
