@@ -148,6 +148,15 @@ export {
   type ScheduledEventEditOptions,
   type ScheduledEventSubscriber,
 } from './managers/ScheduledEventManager.js';
+export { AuditLogManager, type FetchAuditLogsOptions } from './managers/AuditLogManager.js';
+export { AutoModManager, type AutoModRuleData } from './managers/AutoModManager.js';
+export {
+  SoundboardManager,
+  type CreateSoundboardSoundOptions,
+  type EditSoundboardSoundOptions,
+  type SoundboardSoundData,
+} from './managers/SoundboardManager.js';
+export { StageInstanceManager, type StageInstanceData } from './managers/StageInstanceManager.js';
 export { StickerManager } from './managers/StickerManager.js';
 export { UserManager } from './managers/UserManager.js';
 export type { WebhookMessageOptions } from './rest/webhookBody.js';

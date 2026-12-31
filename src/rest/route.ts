@@ -3,14 +3,18 @@ export function resolveApiUrl(base: URL, path: string): URL {
     throw new TypeError('Bot requests must use a relative API path.');
   }
   const relative = path.replace(/^\/+/, '');
-  const url = new URL(relative.startsWith('api/v1/') ? relative : `api/v1/${relative}`, base);
-  if (url.origin !== base.origin || !url.pathname.startsWith(`${base.pathname}api/v1/`)) {
-    throw new TypeError('Bot requests must stay under this API origin and /api/v1.');
+  const hasExplicitVersion = relative.startsWith('api/v1/') || relative.startsWith('api/v10/');
+  const url = new URL(hasExplicitVersion ? relative : `api/v1/${relative}`, base);
+  const allowedPrefix =
+    url.pathname.startsWith(`${base.pathname}api/v1/`) ||
+    url.pathname.startsWith(`${base.pathname}api/v10/`);
+  if (url.origin !== base.origin || !allowedPrefix) {
+    throw new TypeError('Bot requests must stay under this API origin and /api/v1 or /api/v10.');
   }
   return url;
 }
 
 export function routeKey(method: string, url: URL): string {
-  const segments = url.pathname.split('/').map((segment) => (/^(?:@me|v1|[a-z-]{0,30})$/.test(segment) ? segment : ':id'));
+  const segments = url.pathname.split('/').map((segment) => (/^(?:@me|v1|v10|[a-z-]{0,30})$/.test(segment) ? segment : ':id'));
   return `${method} ${segments.join('/')}`;
 }
