@@ -7,6 +7,7 @@ import { ScheduledEventManager } from '../managers/ScheduledEventManager.js';
 import { SoundboardManager } from '../managers/SoundboardManager.js';
 import { StageInstanceManager } from '../managers/StageInstanceManager.js';
 import { StickerManager } from '../managers/StickerManager.js';
+import { VoiceManager } from '../managers/VoiceManager.js';
 import { InviteManager } from '../managers/InviteManager.js';
 import { LaneManager } from '../managers/LaneManager.js';
 import { MemberManager } from '../managers/MemberManager.js';
@@ -35,6 +36,7 @@ export class Room extends Structure {
   readonly autoMod = new AutoModManager(this);
   readonly auditLogs = new AuditLogManager(this);
   readonly stageInstances = new StageInstanceManager(this);
+  readonly voice = new VoiceManager(this);
 
   constructor(client: Client, data: Payload) {
     super(client, data);

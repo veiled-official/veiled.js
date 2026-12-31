@@ -157,6 +157,7 @@ export {
   type SoundboardSoundData,
 } from './managers/SoundboardManager.js';
 export { StageInstanceManager, type StageInstanceData } from './managers/StageInstanceManager.js';
+export { VoiceManager, type VoiceRegionData, type VoiceStateData } from './managers/VoiceManager.js';
 export { StickerManager } from './managers/StickerManager.js';
 export { UserManager } from './managers/UserManager.js';
 export type { WebhookMessageOptions } from './rest/webhookBody.js';
