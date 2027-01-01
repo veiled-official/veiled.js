@@ -20,9 +20,19 @@ jobs:
           cache: npm
           registry-url: https://npm.pkg.github.com
           scope: '@veiled-official'
+      - name: Verify release tag matches package.json version
+        if: github.event_name == 'release'
+        run: |
+          expected="v$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package.json version $expected" >&2
+            exit 1
+          fi
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run smoke
       - run: npm pkg set name=@veiled-official/js
       - run: npm publish --access public
         env:
