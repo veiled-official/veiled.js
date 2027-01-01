@@ -30,6 +30,15 @@ veiled.js needs Node.js 22.12 or newer.
 npm install @veiled-org/js
 ```
 
+## Publishing
+
+The `Publish npm package` workflow publishes `@veiled-org/js` when a GitHub
+release is published with a tag matching the package version. Configure the
+repository's `NPM_TOKEN` Actions secret with publish access to the npm scope
+before releasing. The separate GitHub Packages workflow publishes
+`@veiled-official/js` to GitHub Packages.
+Increase the package version and use a new matching tag for each npm release.
+
 ## Example
 
 This bot registers a `/ping` command and answers it:
