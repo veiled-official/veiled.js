@@ -13,7 +13,7 @@ This guide compares veiled.js with discord.js v14.
 
 If the bot is staying on Discord, do not replace `discord.js` or its gateway client. Your existing Discord intents, REST routes, interaction tokens, and Discord IDs remain authoritative:
 
-```js
+```js title="discord.js"
 import { Client, GatewayIntentBits } from 'discord.js';
 
 const client = new Client({

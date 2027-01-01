@@ -6,6 +6,7 @@ const guide = resolve(import.meta.dirname, '..');
 const docs = join(guide, 'content/docs');
 const output = join(guide, '.code-check');
 const library = readFileSync(join(guide, '../src/index.ts'), 'utf8');
+const readText = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
 const VALUES = {
   client: 'V.Client<true>',
@@ -49,7 +50,7 @@ function header(code) {
 }
 
 function writeBlocks(page) {
-  const blocks = [...readFileSync(join(docs, page), 'utf8').matchAll(/```js(?: title="([^"]+)")?\n([\s\S]*?)```/g)];
+  const blocks = [...readText(join(docs, page)).matchAll(/```js(?: title="([^"]+)")?\n([\s\S]*?)```/g)];
   let count = 0;
   for (const [, title, code] of blocks) {
     if (title === 'discord.js') continue;
@@ -62,9 +63,9 @@ function writeBlocks(page) {
 }
 
 function brokenLinks(pages) {
-  const urls = new Set(pages.map((page) => `/${page.replace(/(?:\/|^)?index\.mdx$|\.mdx$/, '')}`));
+  const urls = new Set(pages.map((page) => `/${page.replace(/\\/g, '/').replace(/(?:\/|^)?index\.mdx$|\.mdx$/, '')}`));
   return pages.flatMap((page) =>
-    [...readFileSync(join(docs, page), 'utf8').matchAll(/\]\((\/[^)#]*)/g)].filter(([, url]) => !urls.has(url)).map(([, url]) => `${page}: ${url}`),
+    [...readText(join(docs, page)).matchAll(/\]\((\/[^)#]*)/g)].filter(([, url]) => !urls.has(url)).map(([, url]) => `${page}: ${url}`),
   );
 }
 
@@ -91,6 +92,6 @@ writeFileSync(
 
 const links = brokenLinks(pages);
 for (const link of links) console.error(`Broken link in ${link}`);
-const { status } = spawnSync(join(guide, '../node_modules/.bin/tsc'), ['-p', output], { stdio: 'inherit' });
+const { status } = spawnSync(process.execPath, [join(guide, '../node_modules/typescript/bin/tsc'), '-p', output], { stdio: 'inherit' });
 console.log(`Checked ${count} code blocks on ${pages.length} pages.`);
 process.exitCode = links.length > 0 || status !== 0 ? 1 : 0;
