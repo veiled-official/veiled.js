@@ -58,3 +58,34 @@ jobs:
           cache-dependency-path: examples/${{ matrix.example }}/package-lock.json
       - run: npm ci
       - run: npm test
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pack tarball and verify clean consumer installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pack" "$RUNNER_TEMP/consumer"
+          npm pack --pack-destination "$RUNNER_TEMP/pack"
+          TGZ="$(ls "$RUNNER_TEMP"/pack/*.tgz)"
+          CONTENTS="$(tar -tzf "$TGZ")"
+          for required in package/package.json package/LICENSE package/README.md package/dist/index.js package/dist/index.d.ts; do
+            echo "$CONTENTS" | grep -Fxq "$required" || { echo "Missing $required in tarball"; exit 1; }
+          done
+          if echo "$CONTENTS" | grep -q '\.tgz$'; then
+            echo "Unexpected .tgz self-inclusion in tarball"
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y >/dev/null
+          npm install "$TGZ"
+          node --input-type=module -e "import { Client, GatewayIntentBits } from '@veiled-org/js'; const c = new Client({ intents: [GatewayIntentBits.Rooms] }); c.destroy();"
+          node -e "const { Client, GatewayIntentBits } = require('@veiled-org/js'); const c = new Client({ intents: [GatewayIntentBits.Rooms] }); c.destroy();"

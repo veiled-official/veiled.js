@@ -170,13 +170,25 @@ await client.application.commands.set(commands, roomId);
 - **Unsupported options:** the client throws a `VeiledError` with the code `UnsupportedOption`. It does not ignore the option.
 - **Modules:** the package is an ES module. `require('@veiled-org/js')` works on Node.js 22.12 or newer.
 
+## Room managers and helpers (v2.1)
+
+These features are available directly on `Room` in v2.1.0:
+
+- **Audit logs:** `room.auditLogs`
+- **AutoMod:** `room.autoMod`
+- **Soundboard:** `room.soundboard`
+- **Stage instances:** `room.stageInstances`
+- **Voice state & regions:** `room.voice`
+- **Member pruning:** `room.prune()` and `room.pruneCount()`
+- **Poll helpers:** `room.fetchPollAnswerVoters()` and `room.expirePoll()`
+
 ## Not available
 
 | Feature | What to do |
 | --- | --- |
-| Voice playback, `@discordjs/voice` | Veiled uses a different voice system. Remove this code. The [music bot example](https://github.com/veiled-official/veiled.js/tree/main/examples/music-bot) shows a voice client |
+| `@discordjs/voice` audio playback | Veiled uses a different voice audio system. Use `room.voice` for voice regions and voice state management; for audio playback, see the [music bot example](https://github.com/veiled-official/veiled.js/tree/main/examples/music-bot) |
 | `ShardingManager`, `shards: 'auto'` | Start one process for each shard with `shard: [id, count]` |
-| Audit log, auto-moderation rules, `guild.edit()` | Veiled has no bot route for these |
+| `guild.edit()` | Veiled has no bot route to edit room settings |
 | Edits and deletions of direct messages from users | Veiled does not send these events to bots |
 | Modals in direct messages | Ask with a message and `dm.awaitMessages()` |
-| Webhook messages in a thread, sending polls or stickers | Not supported |
+| Webhook messages in a thread, sending stickers, sending polls via `lane.send()` | Not supported (`room.fetchPollAnswerVoters()` and `room.expirePoll()` are available for existing polls) |

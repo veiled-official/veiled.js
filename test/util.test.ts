@@ -63,6 +63,20 @@ describe('PermissionsBitField', () => {
     expect([admin.has('BanMembers'), admin.any('BanMembers'), admin.missing('BanMembers')]).toEqual([true, true, []]);
     expect([admin.has('BanMembers', false), admin.any('BanMembers', false), admin.missing('BanMembers', false)]).toEqual([false, false, ['BanMembers']]);
   });
+
+  it('preserves high-bit and >53-bit decimal permission bitfields without precision loss', () => {
+    const highBits = PermissionFlagsBits.BypassSlowmode | PermissionFlagsBits.PinMessages | PermissionFlagsBits.SendPolls | PermissionFlagsBits.ViewLanes;
+    const fromBigInt = new PermissionsBitField(highBits);
+    expect(fromBigInt.bitfield).toBe(7318349394478080n);
+    expect(fromBigInt.has(['BypassSlowmode', 'PinMessages', 'SendPolls', 'ViewLanes'])).toBe(true);
+    expect(fromBigInt.has('Administrator')).toBe(false);
+    expect(JSON.stringify({ permissions: fromBigInt })).toBe('{"permissions":"7318349394478080"}');
+
+    const beyondSafeInt: `${bigint}` = `${(1n << 55n) | PermissionFlagsBits.BypassSlowmode | PermissionFlagsBits.CreateInvite}`;
+    const parsed = new PermissionsBitField(beyondSafeInt);
+    expect(parsed.bitfield.toString()).toBe(beyondSafeInt);
+    expect(parsed.has(['BypassSlowmode', 'CreateInvite'])).toBe(true);
+  });
 });
 
 describe('restoreMentions', () => {

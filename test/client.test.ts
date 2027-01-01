@@ -162,6 +162,16 @@ describe('Client login', () => {
     await client.login(token);
     expect(inspect(client, { depth: 8, showHidden: true })).not.toContain(token);
   });
+
+  it('cleans up gateway and ready state idempotently on destroy()', async () => {
+    const client = createClient();
+    await client.login(token);
+    expect(client.isReady()).toBe(true);
+    client.destroy();
+    client.destroy();
+    expect([client.isReady(), client.user, client.gateway]).toEqual([false, null, null]);
+    await vi.waitFor(() => expect(server.io.engine.clientsCount).toBe(0));
+  });
 });
 
 describe('Client events', () => {
