@@ -3,15 +3,51 @@ title: Coming from discord.js
 description: Every name, intent and behavior that changes when you move a discord.js bot to Veiled.
 ---
 
-veiled.js works like discord.js, but it is not a drop-in replacement. Rename guild and channel code, check your intents, and test each command on Veiled.
+veiled.js supports two migration modes. Keep your existing `discord.js` client and code unchanged when the bot is connecting to Discord; use the Veiled adapter when the same handlers also need to run against Veiled. The tested dual-platform example in `examples/dual-platform` is the reference implementation for both modes.
 
 This guide compares veiled.js with discord.js v14.
 
-## Steps
+## Choose the migration mode
+
+### Keep the Discord.js runtime
+
+If the bot is staying on Discord, do not replace `discord.js` or its gateway client. Your existing Discord intents, REST routes, interaction tokens, and Discord IDs remain authoritative:
+
+```js
+import { Client, GatewayIntentBits } from 'discord.js';
+
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+});
+
+client.login(process.env.DISCORD_TOKEN);
+```
+
+### Run the same handlers on Discord and Veiled
+
+Use the dual-platform factory when you want one command/event implementation to run on both services. It creates a real `discord.js` client for Discord and a `@veiled-org/js` client for Veiled; the handlers receive the selected library so builders and flags are created by the correct SDK:
+
+```js
+import * as discord from 'discord.js';
+import * as veiled from '@veiled-org/js';
+
+const discordClient = new discord.Client({
+  intents: [discord.GatewayIntentBits.Guilds, discord.GatewayIntentBits.GuildMessages],
+});
+const veiledClient = new veiled.Client({
+  intents: [veiled.GatewayIntentBits.Rooms, veiled.GatewayIntentBits.Messages, veiled.GatewayIntentBits.Interactions],
+});
+```
+
+The repository's `examples/dual-platform` runs the same `.ping`, `.button`, `.react`, and `/whisper` handlers on both clients and is covered by its tests. Set `ONLY_PLATFORM=discord` or `ONLY_PLATFORM=veiled` to exercise one side while migrating.
+
+### Port the bot to Veiled-only
+
+For a Veiled-only bot, replace the client package and Veiled-specific resource names as described below:
 
 1. Create a bot in the [developer portal](https://dev.veiled.lol/) and copy its token.
-2. Replace the package: `npm uninstall discord.js`, then `npm install @veiled-org/js`.
-3. Change the imports from `discord.js` to `@veiled-org/js`.
+2. For Veiled-only, replace the package: `npm uninstall discord.js`, then `npm install @veiled-org/js`.
+3. For Veiled-only, change imports from `discord.js` to `@veiled-org/js`; do not make this change in the Discord runtime or the dual-platform Discord factory.
 4. Rename the classes, properties and events. Use the tables below.
 5. Replace the intents.
 6. Replace the stored Discord IDs. Veiled IDs are different.
