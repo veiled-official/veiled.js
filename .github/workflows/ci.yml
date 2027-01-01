@@ -57,4 +57,11 @@ jobs:
           cache: npm
           cache-dependency-path: examples/${{ matrix.example }}/package-lock.json
       - run: npm ci
+      - name: Build candidate SDK for examples
+        working-directory: .
+        run: npm ci && npm run build
+      - name: Install candidate SDK in example
+        run: |
+          npm install --no-save --package-lock=false ../..
+          node -e 'require("node:assert/strict").equal(require("./node_modules/@veiled-org/js/package.json").version, require("../../package.json").version)'
       - run: npm test
