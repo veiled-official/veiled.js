@@ -27,7 +27,7 @@ client.login(process.env.DISCORD_TOKEN);
 
 Use the dual-platform factory when you want one command/event implementation to run on both services. It creates a real `discord.js` client for Discord and a `@veiled-org/js` client for Veiled; the handlers receive the selected library so builders and flags are created by the correct SDK:
 
-```js
+```js title="discord.js"
 import * as discord from 'discord.js';
 import * as veiled from '@veiled-org/js';
 

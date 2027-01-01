@@ -69,6 +69,7 @@ function brokenLinks(pages) {
 }
 
 rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
 const pages = globSync('**/*.mdx', { cwd: docs });
 const count = pages.reduce((total, page) => total + writeBlocks(page), 0);
 writeFileSync(
