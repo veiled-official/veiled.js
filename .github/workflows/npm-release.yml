@@ -3,30 +3,49 @@ name: Publish npm package
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version to publish'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   publish:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          registry-url: https://registry.npmjs.org
           cache: npm
       - run: npm ci
-      - run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
-      - name: Require npm token
+      - name: Verify release version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          elif [ -n "${REQUESTED_VERSION:-}" ]; then
+            test "$REQUESTED_VERSION" = "$version"
+          fi
+      - name: Configure npm token authentication
+        if: ${{ secrets.NPM_TOKEN != '' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: test -n "$NODE_AUTH_TOKEN" || { echo 'NPM_TOKEN is required' >&2; exit 1; }
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/.npmrc
+        run: printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$NPM_CONFIG_USERCONFIG"
+      - name: Enable npm trusted publishing
+        run: npm install --global npm@latest
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm run smoke
-      - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish --access public --provenance
