@@ -18,6 +18,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      NPM_TOKEN_VALUE: ${{ secrets.NPM_TOKEN }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,9 +39,9 @@ jobs:
             test "$REQUESTED_VERSION" = "$version"
           fi
       - name: Configure npm token authentication
-        if: ${{ secrets.NPM_TOKEN != '' }}
+        if: ${{ env.NPM_TOKEN_VALUE != '' }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN_VALUE }}
           NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/.npmrc
         run: printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$NPM_CONFIG_USERCONFIG"
       - name: Enable npm trusted publishing
